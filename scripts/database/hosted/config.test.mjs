@@ -205,18 +205,23 @@ test("rehearsal permits only the reviewed scope and method/path pairs", () => {
   const scope = "/v1/workspaces/" + rehearsal.workspaceId + "/locations/" + rehearsal.locationId;
   const base = scope + "/visit-core";
   const detail = base + "/visits/" + visit;
+  const view = base + "/view";
   const now = Date.parse(windowStart);
   const allows = (method, path, at = now, settings = actual) =>
     allowsHostedRoute(settings, method, new URL(actual.origin + path), at);
   for (const [method, path] of [
     ["GET", "/v1/workspaces"],
     ["GET", "/v1/session?workspace_id=" + rehearsal.workspaceId],
+    ["GET", view],
+    ["GET", view + "?after=" + visit],
+    ["POST", base + "/slots"],
+    ["POST", base + "/availability"],
     ["POST", base + "/requests"],
     ["POST", detail + "/confirm"],
     ["GET", detail],
     ["POST", detail + "/cancel"],
   ])
-    assert.equal(allows(method, path), true);
+    assert.equal(allows(method, path), true, method + " " + path);
   for (const [method, path] of [
     ["POST", "/v1/workspaces"],
     ["HEAD", detail],
@@ -226,8 +231,19 @@ test("rehearsal permits only the reviewed scope and method/path pairs", () => {
     ["POST", detail + "/propose"],
     ["POST", detail + "/reschedule-slots"],
     ["POST", detail + "/reviews"],
-    ["POST", base + "/availability"],
-    ["GET", base + "/view"],
+    ["POST", view],
+    ["GET", base + "/slots"],
+    ["GET", base + "/availability"],
+    ["POST", base + "/slots?"],
+    ["POST", base + "/availability?after=" + visit],
+    ["GET", view + "?"],
+    ["GET", view + "?after=not-a-uuid"],
+    ["GET", view + "?other=" + visit],
+    ["GET", view + "?after=" + visit + "&after=" + visit],
+    ["GET", view + "?after=" + visit + "&extra=1"],
+    ["GET", view + "?after=" + visit + "#fragment"],
+    ["GET", view.replace(rehearsal.workspaceId, visit)],
+    ["GET", view.replace(rehearsal.locationId, visit)],
     ["GET", detail + "?after=anything"],
     ["POST", detail + "/confirm?"],
     ["POST", detail + "/cancel/"],
@@ -243,10 +259,14 @@ test("rehearsal permits only the reviewed scope and method/path pairs", () => {
   ])
     assert.equal(allows(method, path), false, method + " " + path);
   for (const at of [now - 1, Date.parse(windowEnd), Date.parse(windowEnd) + 1]) {
+    assert.equal(allows("GET", view + "?after=" + visit, at), false);
+    assert.equal(allows("POST", base + "/slots", at), false);
+    assert.equal(allows("POST", base + "/availability", at), false);
     assert.equal(allows("POST", detail + "/confirm", at), false);
     assert.equal(allows("GET", "/v1/workspaces", at), true);
   }
   assert.equal(allows("POST", detail + "/confirm", now, hostedConfig(hyperdriveProbe())), false);
+  assert.equal(allows("GET", view, now, hostedConfig(hyperdriveProbe())), false);
   assert.equal(allows("POST", detail + "/confirm", now, hostedConfig(config())), true);
 });
 test("the Cloudflare adapter can enforce the header limit instead of the Node server", async () => {

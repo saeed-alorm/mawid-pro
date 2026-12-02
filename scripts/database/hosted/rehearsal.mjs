@@ -56,13 +56,21 @@ export function allowsHostedRoute(config, method, url, now = Date.now()) {
   if (
     !rehearsal ||
     !(now >= rehearsal.start && now < rehearsal.end) ||
-    url.href.includes("?") ||
     url.href.includes("#") ||
     !url.pathname.startsWith(rehearsal.base + "/")
   )
     return false;
   const tail = url.pathname.slice(rehearsal.base.length);
-  if (tail === "/requests") return method === "POST";
+  if (tail === "/view") {
+    const after = "?after=";
+    return (
+      method === "GET" &&
+      (!url.href.includes("?") ||
+        (url.search.startsWith(after) && uuid.test(url.search.slice(after.length).toLowerCase())))
+    );
+  }
+  if (url.href.includes("?")) return false;
+  if (["/availability", "/slots", "/requests"].includes(tail)) return method === "POST";
   const target = visit.exec(tail);
   return target !== null && method === (target[1] ? "POST" : "GET");
 }
