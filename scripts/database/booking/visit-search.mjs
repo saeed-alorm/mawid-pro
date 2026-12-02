@@ -64,7 +64,7 @@ export class VisitSlotSearch {
     return page;
   }
 
-  async slots(x, search, request, savedStart, findSlot) {
+  async slots(x, search, request, { savedStart, first, professional }, findSlot) {
     const scope = [x.w, x.l, x.actor, request];
     const today = localDate(x.now);
     const horizon = x.now + MAX_FUTURE;
@@ -107,7 +107,7 @@ export class VisitSlotSearch {
       await x.c.query("SET LOCAL statement_timeout = '1s'");
       const capped = await this.#scan(
         x,
-        { dates, stop, horizon, savedStart, deadline },
+        { dates, stop, horizon, savedStart, deadline, first, professional },
         findSlot,
         items,
       );
@@ -141,7 +141,40 @@ export class VisitSlotSearch {
     };
   }
 
-  async #scan(x, { dates, stop, horizon, savedStart, deadline }, findSlot, items) {
+  async #possibleStarts(x, first, professional, starts) {
+    const { rows } = await x.c.query(
+      `SELECT candidate.start_at FROM unnest($5::timestamptz[]) AS candidate(start_at)
+       WHERE EXISTS (
+         SELECT 1 FROM mawid_core.professional_intervals i
+         JOIN mawid_core.eligibility e USING (workspace_id, location_id, professional_id)
+         WHERE i.workspace_id=$1 AND i.location_id=$2 AND e.service_id=$3
+           AND ($4::uuid IS NULL OR i.professional_id=$4)
+           AND i.kind='availability'
+           AND i.period @> tstzrange(
+             candidate.start_at - $6::double precision * interval '1 millisecond',
+             candidate.start_at + $7::double precision * interval '1 millisecond',
+             '[)'
+           )
+       )`,
+      [
+        x.w,
+        x.l,
+        first.service_id,
+        professional,
+        starts.map((start) => new Date(start).toISOString()),
+        Number(first.buffer_before_seconds) * 1000,
+        first.duration + Number(first.buffer_after_seconds) * 1000,
+      ],
+    );
+    return new Set(rows.map(({ start_at }) => +start_at));
+  }
+
+  async #scan(
+    x,
+    { dates, stop, horizon, savedStart, deadline, first, professional },
+    findSlot,
+    items,
+  ) {
     const checkTime = () => {
       if (performance.now() >= deadline) throw new VisitSearchLimit("request");
     };
@@ -189,12 +222,20 @@ export class VisitSlotSearch {
       })
       .sort((a, b) => Number(b.includesSaved) - Number(a.includesSaved));
 
+    const starts = windows.flatMap((window) => window.starts);
+    if (starts.length === 0) return false;
+    // A visit can start only when the first service and its buffers fit inside
+    // an eligible professional's availability. Batch this check before the
+    // full chain search checks allocations, breaks and subsequent services.
+    const possible = await this.#possibleStarts(x, first, professional, starts);
+    checkTime();
+
     let exhausted = false;
     const rounds = Math.max(...windows.map((window) => window.starts.length));
     for (let index = 0; index < rounds; index++) {
       for (const window of windows) {
         const time = window.starts[index];
-        if (window.capped || time == null) continue;
+        if (window.capped || !possible.has(time)) continue;
         const budget = searchBudget("candidate", {
           steps: 192,
           queries: 32,
