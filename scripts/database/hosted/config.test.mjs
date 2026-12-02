@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { hostedConfig } from "./config.mjs";
 import { createHostedRuntime } from "./runtime.mjs";
 import { createDataServer } from "../api/http-server.mjs";
@@ -7,6 +9,29 @@ import { BookingService } from "../booking/service.mjs";
 import { Notifications } from "../notifications/service.mjs";
 import { applicationAllows } from "../notifications/applications.mjs";
 import { allowsHostedRoute } from "./rehearsal.mjs";
+
+test("HTTP rehearsal is placed near staging Postgres and keeps the default guard closed", () => {
+  const manifestUrl = new URL(
+    "../../../wrangler.booking-staging-http.example.jsonc",
+    import.meta.url,
+  );
+  const { config: manifest, error } = ts.parseConfigFileTextToJson(
+    manifestUrl.pathname,
+    readFileSync(manifestUrl, "utf8"),
+  );
+  assert.ifError(error);
+  assert.equal(manifest.name, "mawid-booking-staging");
+  assert.deepEqual(manifest.placement, { region: "aws:ap-northeast-1" });
+  assert.equal(manifest.workers_dev, true);
+  assert.equal(manifest.preview_urls, false);
+  assert.deepEqual(manifest.triggers.crons, []);
+  assert.equal(manifest.vars.MAWID_HOSTED_MODE, "staging");
+  assert.equal(manifest.vars.MAWID_HOSTED_NOTIFICATIONS, "disabled");
+  assert.equal(manifest.vars.MAWID_HOSTED_PROBE_ONLY, "true");
+  assert.equal(manifest.vars.PILOT_ACCESS, "disabled");
+  assert.equal(Object.hasOwn(manifest.vars, "MAWID_HOSTED_REHEARSAL"), false);
+});
+
 const config = () => ({
   MAWID_HOSTED_MODE: "staging",
   PILOT_ACCESS: "disabled",

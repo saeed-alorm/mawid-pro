@@ -4,6 +4,9 @@
   "main": "scripts/database/hosted/worker.mjs",
   "compatibility_date": "2026-11-17",
   "compatibility_flags": ["nodejs_compat", "enable_nodejs_http_server_modules"],
+  "placement": {
+    "region": "aws:ap-northeast-1",
+  },
   "workers_dev": true,
   "preview_urls": false,
   "observability": {
