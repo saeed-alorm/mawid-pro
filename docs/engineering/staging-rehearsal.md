@@ -77,7 +77,7 @@ From the reviewed Booking source worktree, generate two values from the approved
 private window file. It supplies the workspace and location, approved UTC start
 and end, Management label, and the three distinct fictional Auth subjects.
 Choose an absolute path under private storage for `$GeneratedConfig` and use the
-pinned Node toolchain.
+pinned Node toolchain. Run the PowerShell examples in PowerShell 7.
 
 ```powershell
 node scripts/database/hosted/rehearsal-config.mjs "$WindowFile" > "$GeneratedConfig"
@@ -121,9 +121,9 @@ booking and the 15-second customer read deadline.
 #### Scoped Management artifact
 
 From the reviewed Management candidate worktree, verify the checked-out SHA
-against the approved candidate receipt. Start in a dedicated build shell with
-the approved `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the same
-staging project. Use the pinned Node and npm and an absolute, fresh output
+against the approved candidate receipt. In a dedicated PowerShell 7 build shell,
+use the approved `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the
+same staging project. Use the pinned Node and npm and an absolute, fresh output
 directory `$FreshStageDist` under private storage. Read the same generated file
 used for Booking.
 
@@ -302,10 +302,16 @@ version, health and denial probes and the owner decision to resume.
 
 ### Bounded rehearsal closeout
 
-Before activating the window, prepare the private approved receipt
-`$ApprovedWindow` and two reviewed SQL files. `$RollbackSql` must run as one
-transaction and target the exact scoped rehearsal records using the approved
-workspace/location, actor and fixture identifiers and time bounds as applicable.
+Before activating the window, match the private approved receipt
+`$ApprovedWindow` and both SQL files against the exact `$WindowFile` used by
+the generator. Check the workspace, location, three fictional subjects, and
+the applicable approved UTC bounds in both SQL files, including the reviewed
+actor and fixture identifiers. Compare the configured guard to the generated
+workspace, location and rounded UTC bounds, and compare `STAGING_SUBJECTS` to
+the window subjects. Record the match in the private receipt and record the
+effective guard, subjects and immutable Booking version at activation.
+
+`$RollbackSql` must run as one transaction and target those exact rehearsal records.
 Count distinct matching visits before making changes and abort the transaction
 if the count exceeds the single authorized booking. Reconcile the specific
 visit and its dependent records, queued outbox rows and temporary access.
@@ -314,19 +320,52 @@ from the exact temporary state. Stop on unexpected drift and preserve the
 original booking count and unrelated records. Review
 `$ReadbackSql` separately as a read-only file that returns the actual counts,
 role expiries and customer binding state. Both files and their results stay
-in private storage.
+in private storage. After review, use `Get-FileHash -Algorithm SHA256` to
+record the hashes of `$WindowFile`, `$GeneratedConfig`, `$RollbackSql` and
+`$ReadbackSql` in the approved receipt under `sha256.window`,
+`sha256.generated`, `sha256.rollback` and `sha256.readback`, respectively.
+Use absolute private paths and retain the approved copies for all three CLI steps.
+
+For preflight, load the approved receipt for this rehearsal. At closeout, load
+it from the activation record for the Booking version that served the rehearsal.
+Before cleanup and again before independent readback, the operator and verifier
+respectively match the receipt, window and SQL scope and bounds to that record's
+version, effective guard and subjects. Record each match privately. If a check
+fails, reconcile against that record before running SQL. Keep the recorded
+hashes for comparison.
 
 With the operator's authenticated Supabase CLI, confirm the target and read-only
 access before activation. These command flags were checked with CLI 3.1.0.
 `$StageRef` is the supplied staging ref, and `$ApprovedWindow.projectRef` comes
 from the approved private receipt. Confirm the CLI's `Target:` line names that
-project and save the baseline output privately.
+project and save the baseline output privately. Define the input check in the
+operator shell and in the verifier shell.
 [Supabase CLI database queries](https://supabase.com/docs/reference/cli/supabase-db-query#supabase-db-query)
 
 ```powershell
-if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or $StageRef -cne $ApprovedWindow.projectRef) {
-  throw 'Staging project does not match the approved window'
+function Confirm-StagingCloseoutInputs {
+  if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or
+      $StageRef -cne $ApprovedWindow.projectRef) {
+    throw 'Staging project does not match the approved window'
+  }
+  $Files = [ordered]@{
+    window = $WindowFile
+    generated = $GeneratedConfig
+    rollback = $RollbackSql
+    readback = $ReadbackSql
+  }
+  foreach ($File in $Files.GetEnumerator()) {
+    $ExpectedHash = $ApprovedWindow.sha256.($File.Key)
+    if ($ExpectedHash -isnot [string] -or $ExpectedHash -cnotmatch '^[0-9A-Fa-f]{64}\z' -or
+        (Get-FileHash -LiteralPath $File.Value -Algorithm SHA256 -ErrorAction Stop).Hash -ine $ExpectedHash) {
+      throw "Approved window file does not match the receipt ($($File.Key))"
+    }
+  }
 }
+```
+
+```powershell
+Confirm-StagingCloseoutInputs
 supabase db query --agent=no "--remote=$StageRef" --file $ReadbackSql --read-only --output-format json
 if ($LASTEXITCODE -ne 0) { throw 'Staging read-only preflight failed' }
 ```
@@ -346,9 +385,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Staging read-only preflight failed' }
    for independent readback.
 
 ```powershell
-if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or $StageRef -cne $ApprovedWindow.projectRef) {
-  throw 'Staging project does not match the approved window'
-}
+Confirm-StagingCloseoutInputs
 supabase db query --agent=no "--remote=$StageRef" --file $RollbackSql --output-format json --yes
 if ($LASTEXITCODE -ne 0) { throw 'Staging cleanup requires reconciliation' }
 ```
@@ -358,9 +395,7 @@ the readback against the same approved target and checks the current Cloudflare
 and Supabase Auth settings directly.
 
 ```powershell
-if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or $StageRef -cne $ApprovedWindow.projectRef) {
-  throw 'Staging project does not match the approved window'
-}
+Confirm-StagingCloseoutInputs
 supabase db query --agent=no "--remote=$StageRef" --file $ReadbackSql --read-only --output-format json
 if ($LASTEXITCODE -ne 0) { throw 'Staging cleanup is still unverified' }
 ```
