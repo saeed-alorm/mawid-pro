@@ -140,18 +140,42 @@ npm run build:staging -- --outDir "$FreshStageDist"
 if ($LASTEXITCODE -ne 0) { throw 'Management staging build failed' }
 ```
 
-Check the exact compact scope JSON and both Management markers in the fresh
-`assets/*.js` before upload. Stop if any marker is missing.
+In the same build shell and Management worktree, check the fresh `assets/*.js`
+before upload. The installed TypeScript parser reads the JavaScript without
+executing it. Compare decoded string values to the exact compact scope JSON
+so that minifier escaping does not change the result. Require both Management
+markers.
 
 ```powershell
-$Assets = @(Get-ChildItem -LiteralPath (Join-Path $FreshStageDist 'assets') -Filter '*.js' -File)
-if ($Assets.Count -eq 0) { throw 'No JavaScript assets in the Management build' }
-$AssetText = $Assets | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }
-foreach ($Marker in @($ScopeJson, '/__booking_api', 'Visit approvals')) {
-  if (-not ($AssetText | Where-Object { $_.Contains($Marker) })) {
-    throw 'Management staging artifact failed the scope or app check'
+@'
+const { readdirSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const ts = require("typescript");
+
+const scope = process.env.VITE_MAWID_MANAGEMENT_SCOPES;
+if (!scope?.trim()) throw new Error("Missing prepared Management scope");
+const assets = join(process.argv[2], "assets");
+const scripts = readdirSync(assets, { withFileTypes: true })
+  .filter((file) => file.isFile() && file.name.endsWith(".js"))
+  .map(({ name }) => ({ name, source: readFileSync(join(assets, name), "utf8") }));
+if (scripts.length === 0) throw new Error("No JavaScript assets in the Management build");
+
+function hasExactScope(node) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text === scope;
   }
+  return ts.forEachChild(node, hasExactScope);
 }
+
+const scopeMatches = scripts.some(({ name, source }) =>
+  hasExactScope(ts.createSourceFile(name, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS)),
+);
+const markersMatch = ["/__booking_api", "Visit approvals"].every((marker) =>
+  scripts.some(({ source }) => source.includes(marker)),
+);
+if (!scopeMatches || !markersMatch) process.exitCode = 1;
+'@ | node --input-type=commonjs - "$FreshStageDist"
+if ($LASTEXITCODE -ne 0) { throw 'Management staging artifact failed the scope or app check' }
 ```
 
 Record the exact candidate SHA and the SHA-256 hashes of the assets that will
