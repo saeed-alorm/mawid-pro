@@ -69,9 +69,107 @@ covers sign-in only.
 
 ### Booking API rehearsal before the sender is available
 
-For a Cloudflare account without an active zone, the [HTTP rehearsal manifest](../../wrangler.booking-staging-http.example.jsonc) uses the dedicated `mawid-booking-staging.<account-subdomain>.workers.dev` origin. With `MAWID_HOSTED_NOTIFICATIONS=disabled`, the Worker uses only the actor, session reader and booking roles. Supply those three database URL secrets and the Supabase root CA where needed. Use only reviewed fictional subjects. The example sets `MAWID_HOSTED_PROBE_ONLY=true` and serves only `GET /v1/session` and `GET /v1/workspaces`. Booking schedule reads can expire holds, so keep the probe guard on for the initial route and scope checks. Preview URLs and cron stay disabled.
+For a Cloudflare account without an active zone, the [HTTP rehearsal manifest](../../wrangler.booking-staging-http.example.jsonc) uses the dedicated `mawid-booking-staging.<account-subdomain>.workers.dev` origin. With `MAWID_HOSTED_NOTIFICATIONS=disabled`, the Worker uses only the actor, session reader and booking roles. Use only reviewed fictional subjects. The example sets `MAWID_HOSTED_PROBE_ONLY=true` and serves only `GET /v1/session` and `GET /v1/workspaces`. Booking schedule reads can expire holds, so keep the probe guard on for the initial route and scope checks. Preview URLs and cron stay disabled.
 
-After the probes pass and the fictional writes are authorized, setting `MAWID_HOSTED_PROBE_ONLY=false` enables the full booking routes. Notification registration, inbox routes, job processing and push delivery still require a separate configuration. Booking writes preserve the booking events and scheduled jobs defined by the database contract, so reconcile rehearsal state and queued jobs before enabling dispatch. The default [full staging manifest](../../wrangler.booking-staging.example.jsonc) requires the notification database login, push key, app scopes and private sender. Complete the real delivery checks against that configuration. [Cloudflare workers.dev routing](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
+#### Bounded Hyperdrive rehearsal
+
+From the reviewed Booking source worktree, generate two values from the approved
+private window file. It supplies the workspace and location, approved UTC start
+and end, Management label, and the three distinct fictional Auth subjects.
+Choose an absolute path under private storage for `$GeneratedConfig` and use the
+pinned Node toolchain.
+
+```powershell
+node scripts/database/hosted/rehearsal-config.mjs "$WindowFile" > "$GeneratedConfig"
+if ($LASTEXITCODE -ne 0) { throw 'Rehearsal configuration failed' }
+$Generated = Get-Content -LiteralPath $GeneratedConfig -Raw | ConvertFrom-Json
+```
+
+Copy `wrangler.booking-staging-http.example.jsonc` into private working
+configuration. For an out-of-tree copy, use
+`(Resolve-Path -LiteralPath 'scripts/database/hosted/worker.mjs').Path` from the
+reviewed source root as the absolute `main` in the copied manifest. Set the
+approved API origin and staging Auth issuer and use exactly the three subjects
+from the window file in `STAGING_SUBJECTS`. Add the three approved Hyperdrive
+binding IDs from the private inventory and check every origin before use.
+
+| Hyperdrive binding | Origin login |
+| --- | --- |
+| `MAWID_STAGING_ACTOR_HYPERDRIVE` | `mawid_staging_actor` |
+| `MAWID_STAGING_SESSION_HYPERDRIVE` | `mawid_staging_session` |
+| `MAWID_STAGING_BOOKING_HYPERDRIVE` | `mawid_staging_booking` |
+
+Confirm that all three origin connections use the approved Supabase staging
+project, the Tokyo region and their respective logins. Keep
+`placement.region = "aws:ap-northeast-1"` and record the effective placement for
+the later authorized rehearsal alongside the reviewed version and verified
+binding origins. Keep the filled manifest and inventory private.
+
+Set `MAWID_HOSTED_DB_TRANSPORT=hyperdrive` and copy the string at
+`bookingVars.MAWID_HOSTED_REHEARSAL` into `vars.MAWID_HOSTED_REHEARSAL`. Retain
+`MAWID_HOSTED_MODE=staging`, `PILOT_ACCESS=disabled`,
+`MAWID_HOSTED_PROBE_ONLY=true`, `MAWID_HOSTED_NOTIFICATIONS=disabled`, empty cron
+triggers and disabled preview URLs. With its regular operator settings and no
+rehearsal variable, the closed template serves the two GET probes above.
+During the approved window, the [route guard](../../scripts/database/hosted/rehearsal.mjs)
+also admits visit creation, reads of a specified visit, confirmation and
+cancellation under the one configured workspace and location. The guard starts
+at the approved start rounded up and closes at the approved expiry rounded down
+to whole UTC seconds, with a maximum span of one hour. Use the authorized single
+booking and the 15-second customer read deadline.
+
+#### Scoped Management artifact
+
+From the reviewed Management candidate worktree, verify the checked-out SHA
+against the approved candidate receipt. Start in a dedicated build shell with
+the approved `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the same
+staging project. Use the pinned Node and npm and an absolute, fresh output
+directory `$FreshStageDist` under private storage. Read the same generated file
+used for Booking.
+
+```powershell
+if (-not $FreshStageDist -or -not [IO.Path]::IsPathFullyQualified($FreshStageDist) -or
+    (Test-Path -LiteralPath $FreshStageDist)) {
+  throw 'Choose an absolute, fresh staging output directory'
+}
+$Generated = Get-Content -LiteralPath $GeneratedConfig -Raw | ConvertFrom-Json
+$ScopeJson = $Generated.managementEnv.VITE_MAWID_MANAGEMENT_SCOPES
+if ([string]::IsNullOrWhiteSpace($ScopeJson)) { throw 'Missing prepared Management scope' }
+$env:VITE_MAWID_MANAGEMENT_SCOPES = $ScopeJson
+npm run build:staging -- --outDir "$FreshStageDist"
+if ($LASTEXITCODE -ne 0) { throw 'Management staging build failed' }
+```
+
+Check the exact compact scope JSON and both Management markers in the fresh
+`assets/*.js` before upload. Stop if any marker is missing.
+
+```powershell
+$Assets = @(Get-ChildItem -LiteralPath (Join-Path $FreshStageDist 'assets') -Filter '*.js' -File)
+if ($Assets.Count -eq 0) { throw 'No JavaScript assets in the Management build' }
+$AssetText = $Assets | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }
+foreach ($Marker in @($ScopeJson, '/__booking_api', 'Visit approvals')) {
+  if (-not ($AssetText | Where-Object { $_.Contains($Marker) })) {
+    throw 'Management staging artifact failed the scope or app check'
+  }
+}
+```
+
+Record the exact candidate SHA and the SHA-256 hashes of the assets that will
+be uploaded in the private operator record. Close the build shell when finished.
+
+#### Separately authorized full-route rehearsal
+
+The full-route recipe uses the direct session pooler and its reviewed staging
+configuration. Supply the three database URL secrets and the Supabase root CA
+where needed. After its own probes pass and fictional writes are authorized,
+that recipe sets `MAWID_HOSTED_PROBE_ONLY=false` to enable the full booking routes.
+Notification registration, inbox routes, job processing and push delivery still
+require separate configuration. Booking writes preserve the booking events and
+scheduled jobs defined by the database contract, so reconcile rehearsal state
+and queued jobs before enabling dispatch. The [full staging manifest](../../wrangler.booking-staging.example.jsonc)
+requires the notification database login, push key, app scopes and private
+sender. Complete real delivery checks against that configuration.
+[Cloudflare workers.dev routing](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
 
 ## Operator preflight and migration order
 
@@ -201,6 +299,87 @@ ledger and external delivery since the cut-off before cutover. Job state must
 prevent stale or duplicate dispatch following restore. Record the rollback
 version, health and denial probes and the owner decision to resume.
 [Cloudflare Worker rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+
+### Bounded rehearsal closeout
+
+Before activating the window, prepare the private approved receipt
+`$ApprovedWindow` and two reviewed SQL files. `$RollbackSql` must run as one
+transaction and target the exact scoped rehearsal records using the approved
+workspace/location, actor and fixture identifiers and time bounds as applicable.
+Count distinct matching visits before making changes and abort the transaction
+if the count exceeds the single authorized booking. Reconcile the specific
+visit and its dependent records, queued outbox rows and temporary access.
+Restore role expiries and the revoked customer binding to the recorded baseline
+from the exact temporary state. Stop on unexpected drift and preserve the
+original booking count and unrelated records. Review
+`$ReadbackSql` separately as a read-only file that returns the actual counts,
+role expiries and customer binding state. Both files and their results stay
+in private storage.
+
+With the operator's authenticated Supabase CLI, confirm the target and read-only
+access before activation. These command flags were checked with CLI 3.1.0.
+`$StageRef` is the supplied staging ref, and `$ApprovedWindow.projectRef` comes
+from the approved private receipt. Confirm the CLI's `Target:` line names that
+project and save the baseline output privately.
+[Supabase CLI database queries](https://supabase.com/docs/reference/cli/supabase-db-query#supabase-db-query)
+
+```powershell
+if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or $StageRef -cne $ApprovedWindow.projectRef) {
+  throw 'Staging project does not match the approved window'
+}
+supabase db query --agent=no "--remote=$StageRef" --file $ReadbackSql --read-only --output-format json
+if ($LASTEXITCODE -ne 0) { throw 'Staging read-only preflight failed' }
+```
+
+1. Start rollback by minute 45 from the approved UTC start, or immediately on a
+   stop condition. Restore the recorded Booking and Management Worker versions
+   and their baseline traffic, routes, bindings and triggers. Confirm the
+   rehearsal versions have stopped serving traffic. Disable the temporary Auth
+   email hook and restore its baseline settings.
+2. Run the reviewed transaction using the exact target check below. Sign out
+   the rehearsal clients, revoke the marked test sessions and remove only the
+   marked temporary identities and their access through the approved operator
+   path. Preserve the baseline customer identity and its revoked binding.
+   Remove the temporary Sandbox Edge Function and secret entries, revoke its
+   temporary Sandbox credentials, preserving prior credentials by their private
+   inventory references. Complete all identity and Sandbox cleanup before asking
+   for independent readback.
+
+```powershell
+if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or $StageRef -cne $ApprovedWindow.projectRef) {
+  throw 'Staging project does not match the approved window'
+}
+supabase db query --agent=no "--remote=$StageRef" --file $RollbackSql --output-format json --yes
+if ($LASTEXITCODE -ne 0) { throw 'Staging cleanup requires reconciliation' }
+```
+
+By minute 60 from the approved UTC start, the named independent verifier runs
+the readback against the same approved target and checks the current Cloudflare
+and Supabase Auth settings directly.
+
+```powershell
+if ($StageRef -isnot [string] -or $StageRef -cnotmatch '^[a-z0-9]{20}\z' -or $StageRef -cne $ApprovedWindow.projectRef) {
+  throw 'Staging project does not match the approved window'
+}
+supabase db query --agent=no "--remote=$StageRef" --file $ReadbackSql --read-only --output-format json
+if ($LASTEXITCODE -ne 0) { throw 'Staging cleanup is still unverified' }
+```
+
+The verifier compares the readback to the saved baseline. Every item must pass.
+
+- Both Worker versions and their traffic, routes, bindings and triggers match
+  the baseline. The temporary Auth email hook is disabled, its settings match
+  the baseline, and temporary Sandbox function and credentials are cleared.
+- The role expiries and original booking count match the baseline. The original
+  customer binding matches its recorded revoked state.
+- The query returns zero rehearsal visits, linked outbox rows, temporary
+  fixture records, test sessions and marked temporary identities or access.
+
+Record the rollback start and each verification time in UTC, the restored
+versions and traffic, the independent database counts and comparisons, and
+whether the minute-45 and minute-60 deadlines were met. Keep cleanup open if
+any readback item fails or evidence is missing. Record any failure or missed
+deadline and reconcile the discrepancy before recording cleanup as verified.
 
 For the intermittent 500, keep an operator-only record keyed by a short random
 correlation value or a Cloudflare Ray ID. Record UTC timestamp, normalized path
