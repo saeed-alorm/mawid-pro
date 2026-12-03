@@ -17,8 +17,10 @@ const services = [30, 15].map((duration_minutes, index) => ({
 }));
 
 test("a whole-minute start from Dart uses the same instant as a canonical slot", () => {
+  assert.equal(instant(offer), Date.parse(offer));
   assert.equal(instant("2026-12-03T18:00:00.000Z"), Date.parse(offer));
   assert.throws(() => instant("2026-12-03T18:00:00.001Z"), { message: "INVALID_TIME" });
+  assert.throws(() => instant("2026-12-03T18:00:01Z"), { message: "INVALID_TIME" });
   assert.throws(() => instant("2026-12-03T18:00:01.000Z"), { message: "INVALID_TIME" });
 });
 
