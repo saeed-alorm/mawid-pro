@@ -91,6 +91,16 @@ async function catalogRows() {
   };
 }
 
+function visitHistory({ server_time, bookings }) {
+  const time = Date.parse(server_time);
+  assert.ok(Number.isFinite(time));
+  assert.equal(server_time, new Date(time).toISOString());
+  return bookings.map(({ server_time: bookingTime, ...booking }) => {
+    assert.equal(bookingTime, server_time);
+    return booking;
+  });
+}
+
 async function verifyCatalogScope(pending) {
   const legacyServices = [id(53), id(54), id(55)];
   await fixture.admin.query(
@@ -106,7 +116,8 @@ async function verifyCatalogScope(pending) {
   const baselineManager = await request(USERS.managerA, view);
   assert.equal(baseline.status, 200, JSON.stringify(baseline));
   assert.equal(baselineManager.status, 200, JSON.stringify(baselineManager));
-  assert.ok(baseline.body.bookings.some((booking) => booking.booking_id === pending.booking_id));
+  const baselineHistory = visitHistory(baseline.body);
+  assert.ok(baselineHistory.some((booking) => booking.booking_id === pending.booking_id));
   const baselineServices = new Set(baseline.body.services.map((service) => service.service_id));
   assert.ok(legacyServices.every((id) => baselineServices.has(id)));
   const denials = [
@@ -119,7 +130,10 @@ async function verifyCatalogScope(pending) {
     assert.equal(denied.body.error.code, code);
   }
   for (const [serviceIds, expectedIds] of [
-    [[first, second], [first, second]],
+    [
+      [first, second],
+      [first, second],
+    ],
     [[first, id(56)], [first]],
   ]) {
     const allowed = new Set(expectedIds);
@@ -131,7 +145,7 @@ async function verifyCatalogScope(pending) {
       const scoped = await request(USERS.customerA, view, undefined, scopedServer);
       assert.equal(scoped.status, 200, JSON.stringify(scoped));
       assert.deepEqual(new Set(scoped.body.services.map((s) => s.service_id)), allowed);
-      assert.deepEqual(scoped.body.bookings, baseline.body.bookings);
+      assert.deepEqual(visitHistory(scoped.body), baselineHistory);
       assert.equal(scoped.body.contract_version, 2);
       assert.equal(scoped.body.next_after, baseline.body.next_after);
       assert.deepEqual(
@@ -152,6 +166,23 @@ async function verifyCatalogScope(pending) {
       }
     } finally {
       await scopedServer.close();
+    }
+  }
+  for (const [workspaceId, locationId] of [
+    [IDS.workspaceB, l],
+    [w, IDS.locationB],
+  ]) {
+    const mismatchedServer = await startLocalDataServer(data, {
+      booking,
+      visitCatalogScope: { workspaceId, locationId, serviceIds: [first, second] },
+    });
+    try {
+      const mismatched = await request(USERS.customerA, view, undefined, mismatchedServer);
+      assert.equal(mismatched.status, 200, JSON.stringify(mismatched));
+      assert.deepEqual(mismatched.body.services, baseline.body.services);
+      assert.deepEqual(mismatched.body.professionals, baseline.body.professionals);
+    } finally {
+      await mismatchedServer.close();
     }
   }
   const fixtureRowsAfter = await catalogRows();
