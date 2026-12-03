@@ -190,11 +190,16 @@ export class VisitBookings {
   }
 
   async slots(x, specs, { booking, assignments, search, request }) {
+    const first = specs[0];
     return this.slotSearch.slots(
       x,
       search,
       request,
-      +booking?.assigned_start,
+      {
+        savedStart: +booking?.assigned_start,
+        first,
+        professional: assignments?.[0] ?? first.requested_professional_id,
+      },
       async (time, periods, budget) => {
         const chain = await this.chain(x, specs, time, {
           ignore: booking?.booking_id,

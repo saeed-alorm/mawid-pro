@@ -112,11 +112,18 @@ Set `MAWID_HOSTED_DB_TRANSPORT=hyperdrive` and copy the string at
 triggers and disabled preview URLs. With its regular operator settings and no
 rehearsal variable, the closed template serves the two GET probes above.
 During the approved window, the [route guard](../../scripts/database/hosted/rehearsal.mjs)
-also admits visit creation, reads of a specified visit, confirmation and
-cancellation under the one configured workspace and location. The guard starts
-at the approved start rounded up and closes at the approved expiry rounded down
-to whole UTC seconds, with a maximum span of one hour. Use the authorized single
-booking and the 15-second customer read deadline.
+admits authorized visit views with optional pagination, slot search, availability
+checks, visit creation, reads of a specified visit, confirmation and cancellation
+under the one configured workspace and location. The guard starts at the approved
+start rounded up and closes at the approved expiry rounded down to whole UTC
+seconds, with a maximum span of one hour. After OTP, verify that the exact
+rehearsal customer can load **My visits** through the scoped
+`GET /visit-core/view` route. Keep the 15-second customer read deadline.
+Select the approved Beirut date and both approved service assignments. Record the
+selected date and require the connected calendar to offer the expected start
+with both segments in order before submitting the authorized single booking.
+Record whether the search completed or returned an incomplete result if the
+calendar offers no time.
 
 #### Scoped Management artifact
 
