@@ -165,6 +165,7 @@ export async function createDataServer(
     log = (event) => console.error(JSON.stringify(event)),
     booking,
     notifications,
+    visitCatalogScope,
     maxHeaderSize = DATA_HTTP_MAX_HEADER_SIZE,
   } = {},
 ) {
@@ -324,7 +325,10 @@ export async function createDataServer(
           const start = z.string().max(40);
           if (req.method === "GET" && part === "view") {
             const { after } = params(url, z.object({ after: uuid.optional() }).strict());
-            return send(200, await visits.view(user, workspace, location, after));
+            return send(
+              200,
+              await visits.view(user, workspace, location, after, visitCatalogScope),
+            );
           }
           if (req.method === "GET" && part === "callers") {
             const { q } = params(url, z.object({ q: z.string().trim().min(2).max(120) }).strict());

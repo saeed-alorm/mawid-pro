@@ -76,6 +76,11 @@ For a Cloudflare account without an active zone, the [HTTP rehearsal manifest](.
 From the reviewed Booking source worktree, generate two values from the approved
 private window file. It supplies the workspace and location, approved UTC start
 and end, Management label, and the three distinct fictional Auth subjects.
+For a rehearsal with a bounded customer catalog, include the optional
+`serviceIds` array with exactly two distinct canonical lowercase service UUIDs
+from the approved workspace and location. Confirm both service IDs and their
+eligible professionals against the private fixture before generating the config.
+Omit the field to use the standard catalog. Keep the IDs in private working files.
 Choose an absolute path under private storage for `$GeneratedConfig` and use the
 pinned Node toolchain. Run the PowerShell examples in PowerShell 7.
 
@@ -119,6 +124,12 @@ start rounded up and closes at the approved expiry rounded down to whole UTC
 seconds, with a maximum span of one hour. After OTP, verify that the exact
 rehearsal customer can load **My visits** through the scoped
 `GET /visit-core/view` route. Keep the 15-second customer read deadline.
+If the private window includes `serviceIds`, read this endpoint with the
+approved customer session before booking and compare the IDs in `services` with
+the private input. Require exactly two returned services and the exact same set
+of IDs. Verify that the approved professional assignments appear in the returned
+eligibility lists. Stop the preflight if either service is missing, any extra
+service appears, or an approved assignment is unavailable.
 Select the approved Beirut date and both approved service assignments. Record the
 selected date and require the connected calendar to offer the expected start
 with both segments in order before submitting the authorized single booking.

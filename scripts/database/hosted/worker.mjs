@@ -69,6 +69,7 @@ export default {
         ...runtime,
         origin: runtime.config.origin,
         mode: "verified-staging",
+        visitCatalogScope: runtime.config.rehearsal?.visitCatalogScope,
         maxHeaderSize: null,
       });
       if (runtime.config.rehearsal && !allowsHostedRoute(runtime.config, request.method, url))

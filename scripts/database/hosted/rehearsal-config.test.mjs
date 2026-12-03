@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { hostedConfig } from "./config.mjs";
 import { prepareRehearsalConfig } from "./rehearsal-config.mjs";
 
 const workspaceId = "10000000-0000-4000-8000-000000000001";
@@ -20,6 +21,28 @@ const fixture = {
     "10000000-0000-4000-8000-000000000102",
     "10000000-0000-4000-8000-000000000103",
   ],
+};
+const serviceIds = [
+  "10000000-0000-4000-8000-000000000051",
+  "10000000-0000-4000-8000-000000000052",
+];
+const hostedEnv = {
+  MAWID_HOSTED_MODE: "staging",
+  PILOT_ACCESS: "disabled",
+  STAGING_SUBJECTS: fixture.subjects.join(","),
+  STAGING_AUTH_ISSUER: "https://fictional.supabase.co/auth/v1",
+  MAWID_API_ORIGIN: "https://booking.example.invalid",
+  MAWID_SESSION_POLICY:
+    '{"maximumSessionMs":900000,"inactivityMs":900000,"maximumAccessSeconds":300}',
+  MAWID_HOSTED_NOTIFICATIONS: "disabled",
+  MAWID_HOSTED_PROBE_ONLY: "true",
+  MAWID_HOSTED_DB_TRANSPORT: "hyperdrive",
+  ...Object.fromEntries(
+    ["ACTOR", "SESSION", "BOOKING"].map((name) => [
+      `MAWID_STAGING_${name}_HYPERDRIVE`,
+      { connectionString: `postgres://${name.toLowerCase()}:fictional@binding.invalid/postgres` },
+    ]),
+  ),
 };
 
 test("derives both staging inputs from the same approved scope", () => {
@@ -117,4 +140,60 @@ test("CLI emits only the two configured outputs", (t) => {
   assert.ok(invalid.status > 0);
   assert.equal(invalid.stdout, "");
   assert.match(invalid.stderr, /^Invalid rehearsal configuration\.\r?\n$/);
+});
+
+test("carries the optional two-service catalog from the private window to hosted staging", () => {
+  const { bookingVars, managementEnv } = prepareRehearsalConfig({ ...fixture, serviceIds });
+  assert.deepEqual(JSON.parse(bookingVars.MAWID_HOSTED_REHEARSAL).serviceIds, serviceIds);
+  assert.deepEqual(managementEnv, prepareRehearsalConfig(fixture).managementEnv);
+  assert.deepEqual(hostedConfig({ ...hostedEnv, ...bookingVars }).rehearsal.visitCatalogScope, {
+    workspaceId,
+    locationId,
+    serviceIds,
+  });
+  const unscoped = prepareRehearsalConfig(fixture).bookingVars;
+  assert.equal(Object.hasOwn(JSON.parse(unscoped.MAWID_HOSTED_REHEARSAL), "serviceIds"), false);
+  assert.equal(hostedConfig({ ...hostedEnv, ...unscoped }).rehearsal.visitCatalogScope, undefined);
+});
+
+test("rejects invalid catalog IDs when generating or parsing the rehearsal config", () => {
+  const { bookingVars } = prepareRehearsalConfig(fixture);
+  const guard = JSON.parse(bookingVars.MAWID_HOSTED_REHEARSAL);
+  for (const invalidIds of [
+    null,
+    [],
+    [serviceIds[0]],
+    [serviceIds[0], serviceIds[0]],
+    [serviceIds[0], "not-a-uuid"],
+    [serviceIds[0], "10000000-0000-4000-8000-0000000000AA"],
+    [serviceIds[0], [serviceIds[1]]],
+    [...serviceIds, "10000000-0000-4000-8000-000000000053"],
+    serviceIds.join(","),
+  ]) {
+    assert.throws(() => prepareRehearsalConfig({ ...fixture, serviceIds: invalidIds }));
+    assert.throws(
+      () =>
+        hostedConfig({
+          ...hostedEnv,
+          MAWID_HOSTED_REHEARSAL: JSON.stringify({ ...guard, serviceIds: invalidIds }),
+        }),
+      /INVALID_BOOKING_REHEARSAL/,
+    );
+  }
+});
+
+test("allows the catalog scope only in the bounded Hyperdrive rehearsal mode", () => {
+  const { bookingVars } = prepareRehearsalConfig(fixture);
+  const guard = JSON.parse(bookingVars.MAWID_HOSTED_REHEARSAL);
+  const env = {
+    ...hostedEnv,
+    MAWID_HOSTED_REHEARSAL: JSON.stringify({ ...guard, serviceIds }),
+  };
+  for (const change of [
+    { MAWID_HOSTED_PROBE_ONLY: "false" },
+    { MAWID_HOSTED_NOTIFICATIONS: "enabled" },
+    { MAWID_HOSTED_DB_TRANSPORT: "direct" },
+  ]) {
+    assert.throws(() => hostedConfig({ ...env, ...change }), /INVALID_BOOKING_REHEARSAL/);
+  }
 });
