@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { bookingRehearsal } from "./rehearsal.mjs";
+import { bookingRehearsal, validRehearsalServiceIds } from "./rehearsal.mjs";
 
 const utcPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/;
 
@@ -21,7 +21,7 @@ function wholeSecond(seconds) {
 
 export function prepareRehearsalConfig(input) {
   if (!input || typeof input !== "object") throw new Error("Expected a rehearsal configuration.");
-  const { workspaceId, locationId, startsAt, expiresAt, label, subjects } = input;
+  const { workspaceId, locationId, startsAt, expiresAt, label, subjects, serviceIds } = input;
   if (typeof workspaceId !== "string" || typeof locationId !== "string") {
     throw new Error("Expected rehearsal workspace and location IDs.");
   }
@@ -33,11 +33,16 @@ export function prepareRehearsalConfig(input) {
     throw new Error("Expected an array of rehearsal subject IDs.");
   }
 
+  if (serviceIds !== undefined && !validRehearsalServiceIds(serviceIds)) {
+    throw new Error("Expected two distinct rehearsal service IDs.");
+  }
+
   const guard = JSON.stringify({
     workspaceId,
     locationId,
     startsAt: wholeSecond(Math.ceil(utcMilliseconds(startsAt) / 1000)),
     expiresAt: wholeSecond(Math.floor(utcMilliseconds(expiresAt) / 1000)),
+    serviceIds,
   });
   bookingRehearsal(guard, {
     probeMode: "true",
