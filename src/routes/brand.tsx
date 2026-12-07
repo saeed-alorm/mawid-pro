@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Download, Languages } from "lucide-react";
 import type { CSSProperties } from "react";
 import originalArabic from "@/assets/bwaqto/arabic.svg?no-inline";
-import preferredArabic from "@/assets/bwaqto/arabic-flow-study.svg?no-inline";
+import approvedArabic from "@/assets/bwaqto/arabic-flow-study.svg?no-inline";
 import { BrandSplitFlap } from "@/components/brand-split-flap";
 import primary from "@/assets/bwaqto/bwaqto.svg?no-inline";
 import alternate from "@/assets/bwaqto/bwa2to.svg?no-inline";
@@ -45,7 +45,7 @@ function BrandGuide() {
   const say = (en: string, arabicText: string) => (ar ? arabicText : en);
   const sections = [
     ["identity", say("Wordmarks", "الاسم")],
-    ["arabic-study", say("Arabic study", "دراسة الحروف")],
+    ["arabic-study", say("Arabic lettering", "الحروف العربية")],
     ["motion", say("Split flap", "اللوح القلّاب")],
     ["icon", say("App icon", "الأيقونة")],
     ["system", say("Color & type", "اللون والخط")],
@@ -53,7 +53,7 @@ function BrandGuide() {
   ];
   const marks = [
     {
-      url: preferredArabic,
+      url: approvedArabic,
       file: "bwaqto-arabic.svg",
       name: "بِ وقتو",
       label: say("Arabic", "العربية"),
@@ -104,7 +104,7 @@ function BrandGuide() {
             aria-label={say("bwaqto brand guide", "دليل هوية بِ وقتو")}
           >
             <img src={icon} alt="" width="32" height="32" />
-            <img src={ar ? preferredArabic : primary} alt="" width="83" />
+            <img src={ar ? approvedArabic : primary} alt="" width="83" />
           </a>
           <div className="bgx-tools">
             <button type="button" lang={ar ? "en" : "ar"} onClick={() => setLang(ar ? "en" : "ar")}>
@@ -131,7 +131,7 @@ function BrandGuide() {
             </p>
           </div>
           <div className="bgx-cover-marks" aria-label="بِ وقتو · bwaqto">
-            <img src={preferredArabic} alt="بِ وقتو" />
+            <img src={approvedArabic} alt="بِ وقتو" />
             <img src={primary} alt="bwaqto" />
           </div>
         </div>
@@ -175,7 +175,7 @@ function BrandGuide() {
           </p>
         </section>
         <section id="arabic-study" aria-labelledby="arabic-study-title">
-          <h2 id="arabic-study-title">{say("Arabic lettering study", "دراسة انسيابية الحروف")}</h2>
+          <h2 id="arabic-study-title">{say("Arabic wordmark", "الشعار العربي")}</h2>
           <p className="bgx-lead">
             {say(
               "Compare the letter spacing at display size and at the width of a portal header.",
@@ -191,10 +191,10 @@ function BrandGuide() {
                 downloadLabel: say("Download the original SVG", "تنزيل الرسم الأوّل بصيغة SVG"),
               },
               {
-                url: preferredArabic,
-                label: say("Preferred fluid lettering", "الرسم الانسيابي المختار"),
+                url: approvedArabic,
+                label: say("Approved fluid lettering", "الرسم الانسيابي المعتمد"),
                 file: "bwaqto-arabic-flow-study.svg",
-                downloadLabel: say("Download the refined SVG", "تنزيل الرسم المعدّل بصيغة SVG"),
+                downloadLabel: say("Download the approved SVG", "تنزيل الرسم المعتمد بصيغة SVG"),
               },
             ].map(({ url, label, file, downloadLabel }) => (
               <figure key={url} className="bgx-arabic-sample">
@@ -212,13 +212,15 @@ function BrandGuide() {
           </div>
           <p className="bgx-note">
             {say(
-              "In the preferred drawing, the gap after بِ is wider than the gap between و and ق. Follow the continuous pen stroke from ق through ت to the final و.",
-              "في الرسم المختار، تركنا بعد «بِ» مسافة أوسع من المسافة بين الواو والقاف. ومن القاف إلى التاء فالواو الأخيرة، تنساب الحروف بضربة قلم واحدة.",
+              "In the approved drawing, the gap after بِ is wider than the gap between و and ق. Follow the continuous pen stroke from ق through ت to the final و.",
+              "في الرسم المعتمد، تركنا بعد «بِ» مسافة أوسع من المسافة بين الواو والقاف. ومن القاف إلى التاء فالواو الأخيرة، تنساب الحروف بضربة قلم واحدة.",
             )}
           </p>
         </section>
         <section id="motion" className="bgx-motion" aria-labelledby="bgx-motion-title">
-          <h2 id="bgx-motion-title">{say("The split flap", "حركة اللوح القلّاب")}</h2>
+          <h2 id="bgx-motion-title">
+            {say("Approved split-flap motion", "حركة اللوح القلّاب المعتمدة")}
+          </h2>
           <p className="bgx-lead">
             {say(
               "The fourth character folds from q to 2 and back in a continuous loop. Pause on either spelling or slow down the fold.",
