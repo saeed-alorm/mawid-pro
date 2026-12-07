@@ -236,8 +236,8 @@ function BrandGuide() {
           <BrandSplitFlap />
           <AssetLink
             url={motion}
-            file="bwaqto-split-flap-study.gif"
-            label={say("Download the original GIF study", "تنزيل الدراسة الأولى بصيغة GIF")}
+            file="bwaqto-split-flap.gif"
+            label={say("Download the looping GIF", "تنزيل الحركة المتكرّرة بصيغة GIF")}
           />
         </section>
         <section id="icon" className="bgx-split">
