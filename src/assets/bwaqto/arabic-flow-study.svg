@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="248" height="72" viewBox="0 0 248 72" role="img" aria-labelledby="wordmark-title" fill="#244AC5">
+<svg xmlns="http://www.w3.org/2000/svg" width="261" height="72" viewBox="0 0 261 72" role="img" aria-labelledby="wordmark-title" fill="#244AC5">
   <title id="wordmark-title" lang="ar">بِ وقتو</title>
-  <g id="baa">
+  <g id="baa" transform="translate(13 0)">
     <path d="M238.8 17.3
       Q239 16.6 240 16.3 L246.7 14.7
       C246.4 19.8 246 25.5 245.4 31
@@ -17,7 +17,7 @@
     <path id="baa-dot" d="M220.373 50.114l7.71 1.285-1.285 7.067-7.71-1.285z"/>
     <path id="kasra" d="M213.306 65.534l17.989-4.498-.642 4.498-17.347 4.497z"/>
   </g>
-  <g id="initial-waw">
+  <g id="initial-waw" transform="translate(-3 0)">
     <path fill-rule="evenodd" d="M171.8 18.1
       C179.7 16.5 185.1 19.8 186.8 26.3
       C188.7 33.4 186.8 41.1 180.5 47.1

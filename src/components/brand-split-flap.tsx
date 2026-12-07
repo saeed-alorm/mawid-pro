@@ -1,4 +1,4 @@
-import { Play, RotateCcw } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import primary from "@/assets/bwaqto/bwaqto.svg?no-inline";
 import alternate from "@/assets/bwaqto/bwa2to.svg?no-inline";
@@ -19,81 +19,87 @@ function Half({ glyph, face }: { glyph: Glyph; face: "upper" | "lower" | "fallin
   );
 }
 
-export function BrandSplitFlap({ compact = false }: { compact?: boolean }) {
+export function BrandSplitFlap({
+  compact = false,
+  paused = false,
+}: {
+  compact?: boolean;
+  paused?: boolean;
+}) {
   const { lang } = useI18n();
   const ar = lang === "ar";
-  const stage = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [tabVisible, setTabVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [run, setRun] = useState(0);
+  const [manuallyPaused, setManuallyPaused] = useState(false);
   const [phase, setPhase] = useState<Phase>("q");
   const [staticGlyph, setStaticGlyph] = useState<Glyph>("q");
-  const foldDuration = slow ? 1600 : 740;
+  const playing = inView && tabVisible && !reduced && !paused && !manuallyPaused;
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
+    const syncPreference = () => {
       setReduced(preference.matches);
-      if (preference.matches) {
-        setRun(0);
-        setPhase("q");
-        setStaticGlyph("q");
-      }
+      if (preference.matches) setStaticGlyph("q");
     };
-    sync();
-    preference.addEventListener("change", sync);
-    const target = stage.current;
-    const observer: IntersectionObserver | undefined =
+    const syncVisibility = () => setTabVisible(document.visibilityState === "visible");
+    syncPreference();
+    syncVisibility();
+    preference.addEventListener("change", syncPreference);
+    document.addEventListener("visibilitychange", syncVisibility);
+    const target = word.current;
+    const observer =
       target && "IntersectionObserver" in window
-        ? new IntersectionObserver(
-            ([entry]) => {
-              if (!entry?.isIntersecting || entry.intersectionRatio < 0.55) return;
-              observer?.disconnect();
-              if (!preference.matches) setRun((current) => current || 1);
-            },
-            { threshold: 0.55 },
-          )
-        : undefined;
-    if (target) observer?.observe(target);
+        ? new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)))
+        : null;
+    if (target && observer) observer.observe(target);
+    else setInView(true);
     return () => {
-      preference.removeEventListener("change", sync);
       observer?.disconnect();
+      document.removeEventListener("visibilitychange", syncVisibility);
+      preference.removeEventListener("change", syncPreference);
     };
   }, []);
 
   useEffect(() => {
-    if (run === 0 || reduced) return;
-    setPhase("q");
-    const lead = 180;
-    const returnAt = lead + foldDuration + (slow ? 1300 : 1000);
-    const timers = [
-      window.setTimeout(() => setPhase("to-two"), lead),
-      window.setTimeout(() => setPhase("2"), lead + foldDuration),
-      window.setTimeout(() => setPhase("to-q"), returnAt),
-      window.setTimeout(() => setPhase("q"), returnAt + foldDuration),
-    ];
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [run, reduced, slow, foldDuration]);
+    if (!playing) {
+      // Leave the incoming face readable, even when playback stops mid-fold.
+      if (reduced) setPhase("q");
+      else if (phase === "to-two") setPhase("2");
+      else if (phase === "to-q") setPhase("q");
+      return;
+    }
+    if (phase === "to-two" || phase === "to-q") return;
+    const hold = window.setTimeout(
+      () => setPhase(phase === "q" ? "to-two" : "to-q"),
+      slow ? 1450 : 1050,
+    );
+    return () => window.clearTimeout(hold);
+  }, [phase, playing, reduced, slow]);
 
-  const turning = !reduced && (phase === "to-two" || phase === "to-q");
+  const turning = playing && (phase === "to-two" || phase === "to-q");
   const current: Glyph = reduced ? staticGlyph : phase === "2" || phase === "to-q" ? "2" : "q";
   const next = current === "q" ? "2" : "q";
-  const playLabel = ar ? "شغّل الحركة" : "Play flip";
-  const replayLabel = ar ? "أعِد تشغيل الحركة" : "Replay flip";
   const action = reduced
     ? (ar ? "اعرض " : "Show ") + "bwa" + next + "to"
-    : run === 0
-      ? playLabel
-      : replayLabel;
+    : manuallyPaused
+      ? ar
+        ? "استئناف الحركة"
+        : "Resume motion"
+      : ar
+        ? "إيقاف الحركة مؤقتًا"
+        : "Pause motion";
   return (
     <div
       className={compact ? "brand-split-flap brand-split-flap--compact" : "brand-split-flap"}
       aria-hidden={compact || undefined}
-      ref={stage}
-      style={{ "--fold-duration": foldDuration + "ms" } as CSSProperties}
+      style={{ "--fold-duration": (slow ? 1600 : 740) + "ms" } as CSSProperties}
     >
       <div className="flap-field">
         <div
+          ref={word}
           className="flap-word"
           dir="ltr"
           role="img"
@@ -109,7 +115,13 @@ export function BrandSplitFlap({ compact = false }: { compact?: boolean }) {
               <use href={primary + "#glyph-o"} />
             </g>
           </svg>
-          <div className="flap-case" aria-hidden="true">
+          <div
+            className="flap-case"
+            aria-hidden="true"
+            onAnimationEnd={(event) => {
+              if (turning && event.animationName === "brand-flap-land") setPhase(next);
+            }}
+          >
             <Half face="upper" glyph={turning ? next : current} />
             <Half face="lower" glyph={current} />
             {turning && <Half key={"out-" + phase} face="falling" glyph={current} />}
@@ -122,13 +134,13 @@ export function BrandSplitFlap({ compact = false }: { compact?: boolean }) {
         <div className="flap-controls">
           <button
             type="button"
-            className="flap-replay"
-            onClick={() => (reduced ? setStaticGlyph(next) : setRun((value) => value + 1))}
+            className="flap-toggle"
+            onClick={() => (reduced ? setStaticGlyph(next) : setManuallyPaused((value) => !value))}
           >
-            {run === 0 ? (
+            {reduced || manuallyPaused ? (
               <Play size={15} aria-hidden="true" />
             ) : (
-              <RotateCcw size={15} aria-hidden="true" />
+              <Pause size={15} aria-hidden="true" />
             )}
             {action}
           </button>

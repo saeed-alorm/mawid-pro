@@ -16,7 +16,7 @@ verified build.
 
 ## بِ وقتو brand guide and booking pilot
 
-Run the development server and open `/brand` for the bilingual brand manual, reusable SVG artwork and owner palette. Edit the guide in `src/routes/brand.tsx` and the artwork in `src/assets/bwaqto/`. Compare the current Arabic wordmark and its proposed refinement at `/brand#arabic-study`. Replay the mechanical q/2 wordmark at `/brand#motion`.
+Run the development server and open `/brand` for the bilingual brand manual, reusable SVG artwork and owner palette. Edit the guide in `src/routes/brand.tsx` and the artwork in `src/assets/bwaqto/`. Compare the original and preferred fluid Arabic lettering at `/brand#arabic-study`. Watch or pause the looping q/2 split flap at `/brand#motion` or on the owner welcome screen.
 
 Open `/pilot?view=customer` to request a fictional Cedar & Steel appointment. Open `/pilot?view=owner` in the same browser to confirm it in the بِ وقتو workspace. The customer can then see the confirmed appointment. Both views support English and Arabic and share browser-local pilot data.
 

@@ -46,13 +46,13 @@
   height: 18px;
   background: var(--po-line);
 }
-.po-signout,
+.po-topline-action,
 .po-enter,
 .po-approve,
 .po-filters button {
   cursor: pointer;
 }
-.po-signout {
+.po-topline-action {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -62,8 +62,22 @@
   background: transparent;
   color: #485569;
 }
-.po-signout:hover {
+.po-topline-action:hover {
   color: var(--po-blue);
+}
+.po-welcome-motion {
+  min-width: 40px;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .po-welcome-motion {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .po-welcome-motion span {
+    display: none;
+  }
 }
 .po-entry {
   display: grid;

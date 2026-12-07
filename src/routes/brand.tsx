@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Download, Languages } from "lucide-react";
 import type { CSSProperties } from "react";
-import arabic from "@/assets/bwaqto/arabic.svg?no-inline";
-import arabicStudy from "@/assets/bwaqto/arabic-flow-study.svg?no-inline";
+import originalArabic from "@/assets/bwaqto/arabic.svg?no-inline";
+import preferredArabic from "@/assets/bwaqto/arabic-flow-study.svg?no-inline";
 import { BrandSplitFlap } from "@/components/brand-split-flap";
 import primary from "@/assets/bwaqto/bwaqto.svg?no-inline";
 import alternate from "@/assets/bwaqto/bwa2to.svg?no-inline";
@@ -53,7 +53,7 @@ function BrandGuide() {
   ];
   const marks = [
     {
-      url: arabic,
+      url: preferredArabic,
       file: "bwaqto-arabic.svg",
       name: "بِ وقتو",
       label: say("Arabic", "العربية"),
@@ -104,7 +104,7 @@ function BrandGuide() {
             aria-label={say("bwaqto brand guide", "دليل هوية بِ وقتو")}
           >
             <img src={icon} alt="" width="32" height="32" />
-            <img src={ar ? arabic : primary} alt="" width="83" />
+            <img src={ar ? preferredArabic : primary} alt="" width="83" />
           </a>
           <div className="bgx-tools">
             <button type="button" lang={ar ? "en" : "ar"} onClick={() => setLang(ar ? "en" : "ar")}>
@@ -131,7 +131,7 @@ function BrandGuide() {
             </p>
           </div>
           <div className="bgx-cover-marks" aria-label="بِ وقتو · bwaqto">
-            <img src={arabic} alt="بِ وقتو" />
+            <img src={preferredArabic} alt="بِ وقتو" />
             <img src={primary} alt="bwaqto" />
           </div>
         </div>
@@ -178,15 +178,25 @@ function BrandGuide() {
           <h2 id="arabic-study-title">{say("Arabic lettering study", "دراسة انسيابية الحروف")}</h2>
           <p className="bgx-lead">
             {say(
-              "Compare the rhythm of بِ وقتو in the two drawings, first at display size and then at the width of a portal header.",
-              "قارن إيقاع «بِ وقتو» في الرسمين، مرّةً بالحجم الكبير ومرّةً بالحجم الذي يظهر به الاسم في أعلى البوابة.",
+              "Compare the letter spacing at display size and at the width of a portal header.",
+              "قارن المسافات بين الحروف في الرسمين بالحجم الكبير وبالحجم الذي يظهر به الاسم في أعلى البوابة.",
             )}
           </p>
           <div className="bgx-arabic-comparison">
             {[
-              { url: arabic, label: say("Current lettering", "الرسم الحالي") },
-              { url: arabicStudy, label: say("More fluid lettering", "رسم أكثر انسيابية") },
-            ].map(({ url, label }) => (
+              {
+                url: originalArabic,
+                label: say("Original lettering", "الرسم الأوّل"),
+                file: "bwaqto-arabic-original.svg",
+                downloadLabel: say("Download the original SVG", "تنزيل الرسم الأوّل بصيغة SVG"),
+              },
+              {
+                url: preferredArabic,
+                label: say("Preferred fluid lettering", "الرسم الانسيابي المختار"),
+                file: "bwaqto-arabic-flow-study.svg",
+                downloadLabel: say("Download the refined SVG", "تنزيل الرسم المعدّل بصيغة SVG"),
+              },
+            ].map(({ url, label, file, downloadLabel }) => (
               <figure key={url} className="bgx-arabic-sample">
                 <figcaption>{label}</figcaption>
                 <div className="bgx-arabic-display">
@@ -196,27 +206,23 @@ function BrandGuide() {
                   <span>{say("Header size · 83 px", "حجم الترويسة · ٨٣ بكسل")}</span>
                   <img src={url} width="83" alt="" />
                 </div>
+                <AssetLink url={url} file={file} label={downloadLabel} />
               </figure>
             ))}
           </div>
           <p className="bgx-note">
             {say(
-              "In the new drawing, the stroke runs through قـتـو in one sweep and tapers at the tip of the final و. At header size, look for the dot and kasra under بِ.",
-              "في الرسم الجديد، تنساب الوصلة من القاف إلى التاء فالواو، ويرقّ طرف الواو الأخيرة تدريجياً. في حجم الترويسة، تأمّل النقطة والكسرة تحت الباء.",
+              "In the preferred drawing, the gap after بِ is wider than the gap between و and ق. Follow the continuous pen stroke from ق through ت to the final و.",
+              "في الرسم المختار، تركنا بعد «بِ» مسافة أوسع من المسافة بين الواو والقاف. ومن القاف إلى التاء فالواو الأخيرة، تنساب الحروف بضربة قلم واحدة.",
             )}
           </p>
-          <AssetLink
-            url={arabicStudy}
-            file="bwaqto-arabic-flow-study.svg"
-            label={say("Download the refined SVG", "تنزيل الرسم المعدّل بصيغة SVG")}
-          />
         </section>
         <section id="motion" className="bgx-motion" aria-labelledby="bgx-motion-title">
           <h2 id="bgx-motion-title">{say("The split flap", "حركة اللوح القلّاب")}</h2>
           <p className="bgx-lead">
             {say(
-              "Watch the fourth character fold at its center. The q gives way to 2, then returns to the Shouf spelling.",
-              "راقب الخانة الرابعة وهي تنقلب من الوسط. يتبدّل حرف q إلى الرقم 2 ثم يعود، فنقرأ الاسم مجدداً بلفظ القاف كما في الشوف.",
+              "The fourth character folds from q to 2 and back in a continuous loop. Pause on either spelling or slow down the fold.",
+              "تنقلب الخانة الرابعة من حرف q إلى الرقم 2 ثم تعود، وتتكرّر الحركة باستمرار. يمكنك إيقافها عند أيّ من التهجئتين أو إبطاؤها.",
             )}
           </p>
           <BrandSplitFlap />

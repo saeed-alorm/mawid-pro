@@ -1,9 +1,9 @@
-import { ArrowRight, CalendarDays, Check, Clock3, LogOut, Store } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock3, LogOut, Pause, Play, Store } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { BrandSplitFlap } from "@/components/brand-split-flap";
 import ownerPalette from "@/assets/bwaqto/owner-palette.json";
 import icon from "@/assets/bwaqto/icon.svg";
-import arabicWordmark from "@/assets/bwaqto/arabic.svg";
+import arabicWordmark from "@/assets/bwaqto/arabic-flow-study.svg";
 import latinWordmark from "@/assets/bwaqto/bwaqto.svg";
 import type { Appointment } from "@/lib/demo-data";
 import { formatDate, formatNumber, formatTime } from "@/lib/format";
@@ -20,13 +20,13 @@ const ownerColors = {
 
 const SESSION_KEY = "bwaqto.pilot.owner.demo-entry";
 
-function BrandLockup({ welcome }: { welcome: boolean }) {
+function BrandLockup({ welcome, paused }: { welcome: boolean; paused: boolean }) {
   return (
     <div className="po-lockup" role="img" aria-label="بِ وقتو · bwaqto" dir="ltr">
       <img className="po-lockup__icon" src={icon} alt="" />
       {welcome ? (
         <div className="po-lockup__latin">
-          <BrandSplitFlap compact />
+          <BrandSplitFlap compact paused={paused} />
         </div>
       ) : (
         <img className="po-lockup__latin" src={latinWordmark} alt="" />
@@ -141,6 +141,14 @@ export default function PilotOwner() {
   const { salon, appointments } = useDemo();
   const ar = lang === "ar";
   const [entered, setEntered] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(false);
+  const motionLabel = motionPaused
+    ? ar
+      ? "استئناف الحركة"
+      : "Resume motion"
+    : ar
+      ? "إيقاف الحركة مؤقتًا"
+      : "Pause motion";
   const [filter, setFilter] = useState<"pending" | "approved">("pending");
   const [confirmedName, setConfirmedName] = useState("");
 
@@ -165,9 +173,24 @@ export default function PilotOwner() {
   return (
     <section className="pilot-owner" data-testid="pilot-owner" style={ownerColors}>
       <div className="po-topline">
-        <BrandLockup welcome={!entered} />
+        <BrandLockup welcome={!entered} paused={motionPaused} />
+        {!entered && (
+          <button
+            type="button"
+            className="po-topline-action po-welcome-motion"
+            aria-label={motionLabel}
+            onClick={() => setMotionPaused((paused) => !paused)}
+          >
+            {motionPaused ? (
+              <Play size={16} aria-hidden="true" />
+            ) : (
+              <Pause size={16} aria-hidden="true" />
+            )}
+            <span>{motionLabel}</span>
+          </button>
+        )}
         {entered && (
-          <button onClick={() => changeSession(false)} className="po-signout">
+          <button onClick={() => changeSession(false)} className="po-topline-action">
             <LogOut size={16} />
             {ar ? "خروج" : "Sign out"}
           </button>
