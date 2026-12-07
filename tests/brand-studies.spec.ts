@@ -74,7 +74,7 @@ test("the visible preview flips only q to 2 and returns to q, including on repla
   const fixedLetters = () =>
     fixed.evaluateAll((letters) =>
       letters.map((letter) => {
-        const box = (letter as SVGUseElement).getBBox();
+        const box = letter.getBoundingClientRect();
         return { id: letter.getAttribute("href")?.split("#").pop(), width: box.width, x: box.x };
       }),
     );
@@ -89,6 +89,7 @@ test("the visible preview flips only q to 2 and returns to q, including on repla
   );
   expect(positions.every((letter) => letter.width > 0)).toBe(true);
   await expect(stage).toHaveAttribute("data-phase", "q");
+  expect(await fixedLetters()).toEqual(positions);
   await page.getByRole("button", { name: "Replay flip" }).click();
   await expect(stage.locator(".flap-falling use")).toHaveAttribute("href", /#glyph-q$/);
   await expect(stage.locator(".flap-landing use")).toHaveAttribute("href", /#glyph-2$/);
