@@ -41,7 +41,7 @@
 .po-lockup__arabic {
   width: 71px;
 }
-.po-lockup span {
+.po-lockup__divider {
   width: 1px;
   height: 18px;
   background: var(--po-line);

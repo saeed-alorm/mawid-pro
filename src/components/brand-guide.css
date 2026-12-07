@@ -368,21 +368,70 @@
 .bgx-product-grid p {
   margin-block: 0.5rem 0.4rem;
 }
-.bgx-motion-pair {
+.bgx-arabic-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  margin-block: 1.6rem 0.25rem;
+}
+.bgx-arabic-sample {
+  margin: 0;
+  min-width: 0;
+}
+.bgx-arabic-sample figcaption {
+  padding-block-end: 0.6rem;
+  font-weight: 650;
+  color: var(--guide-ink);
+}
+.bgx-arabic-display {
+  background: var(--guide-tint);
+  display: grid;
+  place-items: center;
+  min-height: clamp(138px, 16vw, 200px);
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.bgx-arabic-display img {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+}
+.bgx-arabic-header-size {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-  background: var(--guide-tint);
-  padding: clamp(1rem, 3vw, 2.3rem);
-  min-height: 130px;
+  justify-content: space-between;
+  gap: 1rem;
+  border-block-end: 1px solid var(--guide-rule);
+  padding: 0.75rem 0.25rem;
+  min-height: 52px;
+  font-size: 0.83rem;
   color: var(--guide-muted);
 }
-.bgx-motion-pair img {
-  width: 40%;
-  max-width: 160px;
-  height: auto;
+.bgx-arabic-header-size img {
   display: block;
+  flex: none;
+  width: 83px;
+  height: auto;
+}
+.bgx-motion .bgx-lead {
+  margin-block-end: 1.4rem;
+}
+.bgx-motion > .bgx-download {
+  margin-block-start: 0.45rem;
+}
+@media (max-width: 580px) {
+  .bgx-arabic-display {
+    min-height: 98px;
+    padding: 0.75rem;
+  }
+  .bgx-arabic-header-size {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding-block: 0.65rem 0.85rem;
+  }
+  .bgx-arabic-sample figcaption {
+    font-size: 0.91rem;
+  }
 }
 @media (max-width: 720px) {
   .bgx-cover-grid {

@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Download, Languages } from "lucide-react";
 import type { CSSProperties } from "react";
 import arabic from "@/assets/bwaqto/arabic.svg?no-inline";
+import arabicStudy from "@/assets/bwaqto/arabic-flow-study.svg?no-inline";
+import { BrandSplitFlap } from "@/components/brand-split-flap";
 import primary from "@/assets/bwaqto/bwaqto.svg?no-inline";
 import alternate from "@/assets/bwaqto/bwa2to.svg?no-inline";
 import icon from "@/assets/bwaqto/icon.svg?no-inline";
@@ -43,10 +45,11 @@ function BrandGuide() {
   const say = (en: string, arabicText: string) => (ar ? arabicText : en);
   const sections = [
     ["identity", say("Wordmarks", "الاسم")],
+    ["arabic-study", say("Arabic study", "دراسة الحروف")],
+    ["motion", say("Split flap", "اللوح القلّاب")],
     ["icon", say("App icon", "الأيقونة")],
     ["system", say("Color & type", "اللون والخط")],
     ["product", say("Product use", "الاستخدام")],
-    ["motion", say("Motion", "الحركة")],
   ];
   const marks = [
     {
@@ -170,6 +173,58 @@ function BrandGuide() {
               "هذه هي الكتابات المختارة للاسم. غيّر حجمها بالتناسب وامنح الخطّين وزناً بصرياً متساوياً. في التجربة نترك حول الشعار الثنائي فراغاً يعادل نصف ارتفاع حرف o تقريباً، وحول الشعار العربي الصغير عرض نقطة عربية.",
             )}
           </p>
+        </section>
+        <section id="arabic-study" aria-labelledby="arabic-study-title">
+          <h2 id="arabic-study-title">{say("Arabic lettering study", "دراسة انسيابية الحروف")}</h2>
+          <p className="bgx-lead">
+            {say(
+              "Compare the rhythm of بِ وقتو in the two drawings, first at display size and then at the width of a portal header.",
+              "قارن إيقاع «بِ وقتو» في الرسمين، مرّةً بالحجم الكبير ومرّةً بالحجم الذي يظهر به الاسم في أعلى البوابة.",
+            )}
+          </p>
+          <div className="bgx-arabic-comparison">
+            {[
+              { url: arabic, label: say("Current lettering", "الرسم الحالي") },
+              { url: arabicStudy, label: say("More fluid lettering", "رسم أكثر انسيابية") },
+            ].map(({ url, label }) => (
+              <figure key={url} className="bgx-arabic-sample">
+                <figcaption>{label}</figcaption>
+                <div className="bgx-arabic-display">
+                  <img src={url} alt="بِ وقتو" lang="ar" />
+                </div>
+                <div className="bgx-arabic-header-size">
+                  <span>{say("Header size · 83 px", "حجم الترويسة · ٨٣ بكسل")}</span>
+                  <img src={url} width="83" alt="" />
+                </div>
+              </figure>
+            ))}
+          </div>
+          <p className="bgx-note">
+            {say(
+              "In the new drawing, the stroke runs through قـتـو in one sweep and tapers at the tip of the final و. At header size, look for the dot and kasra under بِ.",
+              "في الرسم الجديد، تنساب الوصلة من القاف إلى التاء فالواو، ويرقّ طرف الواو الأخيرة تدريجياً. في حجم الترويسة، تأمّل النقطة والكسرة تحت الباء.",
+            )}
+          </p>
+          <AssetLink
+            url={arabicStudy}
+            file="bwaqto-arabic-flow-study.svg"
+            label={say("Download the refined SVG", "تنزيل الرسم المعدّل بصيغة SVG")}
+          />
+        </section>
+        <section id="motion" className="bgx-motion" aria-labelledby="bgx-motion-title">
+          <h2 id="bgx-motion-title">{say("The split flap", "حركة اللوح القلّاب")}</h2>
+          <p className="bgx-lead">
+            {say(
+              "Watch the fourth character fold at its center. The q gives way to 2, then returns to the Shouf spelling.",
+              "راقب الخانة الرابعة وهي تنقلب من الوسط. يتبدّل حرف q إلى الرقم 2 ثم يعود، فنقرأ الاسم مجدداً بلفظ القاف كما في الشوف.",
+            )}
+          </p>
+          <BrandSplitFlap />
+          <AssetLink
+            url={motion}
+            file="bwaqto-split-flap-study.gif"
+            label={say("Download the original GIF study", "تنزيل الدراسة الأولى بصيغة GIF")}
+          />
         </section>
         <section id="icon" className="bgx-split">
           <div>
@@ -298,33 +353,6 @@ function BrandGuide() {
               "في الواجهة العربية اعكس اتجاه القراءة والتنقّل، وحافظ على اتجاه الشعارات والساعة الرملية والمعرّفات اللاتينية.",
             )}
           </p>
-        </section>
-        <section id="motion" className="bgx-split bgx-motion">
-          <div>
-            <h2>{say("The split flap", "حركة اللوح القلّاب")}</h2>
-            <p className="bgx-lead">
-              {say(
-                "A motion study for later. Only q and 2 fold at the horizontal hinge. Hold the other five letters still and finish on bwaqto.",
-                "دراسة حركية لمرحلة لاحقة. تتبدّل q و2 على مفصل أفقي فيما تبقى الأحرف الخمسة الأخرى ثابتة، وتنتهي الحركة على bwaqto.",
-              )}
-            </p>
-            <p>
-              {say(
-                "Keep routine work screens static. With reduced motion enabled, show the primary wordmark.",
-                "تبقى شاشات العمل المعتادة ثابتة. وعند تفعيل تقليل الحركة يظهر الشعار الأساسي.",
-              )}
-            </p>
-            <AssetLink
-              url={motion}
-              file="bwaqto-split-flap-study.gif"
-              label={say("Download motion study (GIF)", "تنزيل الدراسة الحركية (GIF)")}
-            />
-          </div>
-          <div className="bgx-motion-pair" dir="ltr">
-            <img src={primary} alt="bwaqto" />
-            <span aria-hidden="true">↔</span>
-            <img src={alternate} alt="bwa2to" />
-          </div>
         </section>
       </div>
     </main>

@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarDays, Check, Clock3, LogOut, Store } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
+import { BrandSplitFlap } from "@/components/brand-split-flap";
 import ownerPalette from "@/assets/bwaqto/owner-palette.json";
 import icon from "@/assets/bwaqto/icon.svg";
 import arabicWordmark from "@/assets/bwaqto/arabic.svg";
@@ -19,12 +20,18 @@ const ownerColors = {
 
 const SESSION_KEY = "bwaqto.pilot.owner.demo-entry";
 
-function BrandLockup() {
+function BrandLockup({ welcome }: { welcome: boolean }) {
   return (
     <div className="po-lockup" role="img" aria-label="بِ وقتو · bwaqto" dir="ltr">
       <img className="po-lockup__icon" src={icon} alt="" />
-      <img className="po-lockup__latin" src={latinWordmark} alt="" />
-      <span aria-hidden="true" />
+      {welcome ? (
+        <div className="po-lockup__latin">
+          <BrandSplitFlap compact />
+        </div>
+      ) : (
+        <img className="po-lockup__latin" src={latinWordmark} alt="" />
+      )}
+      <span className="po-lockup__divider" aria-hidden="true" />
       <img className="po-lockup__arabic" src={arabicWordmark} alt="" />
     </div>
   );
@@ -158,7 +165,7 @@ export default function PilotOwner() {
   return (
     <section className="pilot-owner" data-testid="pilot-owner" style={ownerColors}>
       <div className="po-topline">
-        <BrandLockup />
+        <BrandLockup welcome={!entered} />
         {entered && (
           <button onClick={() => changeSession(false)} className="po-signout">
             <LogOut size={16} />
