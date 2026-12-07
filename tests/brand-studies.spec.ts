@@ -69,33 +69,68 @@ test("the visible preview flips only q to 2 and returns to q, including on repla
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openGuide(page);
   const stage = page.locator("#motion").getByRole("img", { name: "bwaqto", exact: true });
-  const fixed = stage.locator(".flap-fixed use");
   await expect(stage).toHaveAttribute("data-phase", "q");
-  const fixedLetters = () =>
-    fixed.evaluateAll((letters) =>
-      letters.map((letter) => {
-        const box = letter.getBoundingClientRect();
-        return { id: letter.getAttribute("href")?.split("#").pop(), width: box.width, x: box.x };
-      }),
-    );
+  await expect
+    .poll(
+      () =>
+        stage
+          .locator(".flap-fixed use")
+          .first()
+          .evaluate((node) => node.getBoundingClientRect().width),
+      { timeout: 15000 },
+    )
+    .toBeGreaterThan(0);
 
-  await page.locator('nav a[href="#motion"]').click();
+  async function observeFlip(startFlip: () => Promise<void>) {
+    const history = await stage.evaluateHandle((word) => {
+      const capture = () => ({
+        phase: word.getAttribute("data-phase"),
+        outgoing: word.querySelector(".flap-falling use")?.getAttribute("href")?.split("#").pop(),
+        incoming: word.querySelector(".flap-landing use")?.getAttribute("href")?.split("#").pop(),
+        letters: Array.from(word.querySelectorAll(".flap-fixed use"), (letter) => {
+          const box = letter.getBoundingClientRect();
+          return {
+            glyph: letter.getAttribute("href")?.split("#").pop(),
+            width: box.width,
+            x: box.x,
+          };
+        }),
+      });
+      const frames: ReturnType<typeof capture>[] = [];
+      const observer = new MutationObserver(() => {
+        const frame = capture();
+        frames.push(frame);
+        if (frame.phase === "q") observer.disconnect();
+      });
+      observer.observe(word, { attributes: true, attributeFilter: ["data-phase"] });
+      return frames;
+    });
+    await startFlip();
+    await expect
+      .poll(() => history.evaluate((frames) => frames.length), { timeout: 15000 })
+      .toBe(4);
+    const frames = await history.jsonValue();
+    await history.dispose();
+    expect(frames.map((frame) => frame.phase)).toEqual(["to-two", "2", "to-q", "q"]);
+    expect(frames[0].outgoing).toBe("glyph-q");
+    expect(frames[0].incoming).toBe("glyph-2");
+    expect(frames[2].outgoing).toBe("glyph-2");
+    expect(frames[2].incoming).toBe("glyph-q");
+    const positions = frames[1].letters;
+    expect(positions.map((letter) => letter.glyph)).toEqual([
+      "glyph-b",
+      "glyph-w",
+      "glyph-a",
+      "glyph-t",
+      "glyph-o",
+    ]);
+    expect(positions.every((letter) => letter.width > 0)).toBe(true);
+    expect(frames[3].letters).toEqual(positions);
+  }
+  await observeFlip(() => page.locator('nav a[href="#motion"]').click());
   await expect(page).toHaveURL(/#motion$/);
   await expect(stage).toBeInViewport();
-  await expect(stage).toHaveAttribute("data-phase", "2");
-  const positions = await fixedLetters();
-  expect(positions.map((letter) => letter.id)).toEqual(
-    ["b", "w", "a", "t", "o"].map((letter) => "glyph-" + letter),
-  );
-  expect(positions.every((letter) => letter.width > 0)).toBe(true);
-  await expect(stage).toHaveAttribute("data-phase", "q");
-  expect(await fixedLetters()).toEqual(positions);
-  await page.getByRole("button", { name: "Replay flip" }).click();
-  await expect(stage.locator(".flap-falling use")).toHaveAttribute("href", /#glyph-q$/);
-  await expect(stage.locator(".flap-landing use")).toHaveAttribute("href", /#glyph-2$/);
-  await expect(stage).toHaveAttribute("data-phase", "2");
-  expect(await fixedLetters()).toEqual(positions);
-  await expect(stage).toHaveAttribute("data-phase", "q");
+  await observeFlip(() => page.getByRole("button", { name: "Replay flip" }).click());
   await expect(stage.locator(".flap-falling, .flap-landing")).toHaveCount(0);
 });
 
