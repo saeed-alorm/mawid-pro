@@ -170,6 +170,10 @@
   font-weight: 600;
   text-decoration: none;
 }
+.bgx-nav .bgx-download {
+  margin-inline-start: auto;
+  gap: 0.4rem;
+}
 .bgx-content {
   padding-block-end: 1.5rem;
 }

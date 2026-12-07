@@ -10,6 +10,7 @@ import icon from "@/assets/bwaqto/icon.svg?no-inline";
 import palette from "@/assets/bwaqto/owner-palette.json?url&no-inline";
 import paletteValues from "@/assets/bwaqto/owner-palette.json";
 import motion from "@/assets/bwaqto/split-flap.gif?no-inline";
+import manual from "@/assets/bwaqto/bwaqto-brand-guide-v0.2.pdf?url&no-inline";
 import css from "@/components/brand-guide.css?url";
 import { useI18n } from "@/lib/i18n";
 
@@ -121,7 +122,7 @@ function BrandGuide() {
       <div id="brand-top" className="bgx-cover">
         <div className="bgx-wrap bgx-cover-grid">
           <div>
-            <p className="bgx-edition">{say("Pilot edition · v0.1", "نسخة التجربة · ٠٫١")}</p>
+            <p className="bgx-edition">{say("Pilot edition · v0.2", "نسخة التجربة · ٠٫٢")}</p>
             <h1>{say("Brand guide", "دليل الهوية")}</h1>
             <p>
               {say(
@@ -143,6 +144,11 @@ function BrandGuide() {
               {label}
             </a>
           ))}
+          <AssetLink
+            url={manual}
+            file="bwaqto-brand-guide-v0.2.pdf"
+            label={say("Download manual (PDF)", "تنزيل الدليل (PDF)")}
+          />
         </div>
       </nav>
       <div className="bgx-wrap bgx-content">
@@ -239,14 +245,14 @@ function BrandGuide() {
             <h2>{say("The owner app icon", "أيقونة تطبيق الإدارة")}</h2>
             <p className="bgx-lead">
               {say(
-                "The bowl of ب crosses a two-cap hourglass. Its one diamond points straight down the center. The full Arabic name keeps the kasra; the standalone icon omits it.",
-                "يتقاطع جسم الباء مع ساعة رملية لها قاعدتان واضحتان. تقع نقطتها المعينية على المحور العمودي. تبقى الكسرة في الاسم العربي الكامل وتُحذف في الأيقونة المنفردة.",
+                "The bowl of ب crosses the hourglass between its two white caps. Its diamond dot sits on the vertical centerline. The kasra belongs to the full Arabic wordmark.",
+                "يمرّ جسم الباء أمام الساعة الرملية بين قاعدتيها البيضاوين. تقع نقطة الباء المعيّنة على المحور العمودي. وتظهر الكسرة في الشعار العربي الكامل.",
               )}
             </p>
             <p>
               {say(
-                "Preferred pilot vector. Review the diamond and thin glass walls on a phone at 24, 32 and 48 px before choosing the minimum size.",
-                "هذا الرسم المتجهي مرشّح للتجربة. افحص النقطة وجانبي الزجاج على الهاتف بأحجام ٢٤ و٣٢ و٤٨ بكسل قبل اعتماد الحد الأدنى.",
+                "Display the standalone icon at 32 × 32 px or larger. At 32 px the dot and both caps are clear. In a smaller space, use the name بِ وقتو or bwaqto as a text label.",
+                "اعرض الأيقونة المنفردة بمقاس ٣٢ × ٣٢ بكسل على الأقلّ. عند هذا الحجم تبقى النقطة والقاعدتان واضحتين. في مساحة أصغر، اكتب الاسم «بِ وقتو» أو «bwaqto».",
               )}
             </p>
             <AssetLink
@@ -265,11 +271,13 @@ function BrandGuide() {
                 "باء وساعة رملية باللون الأبيض على خلفية زرقاء",
               )}
             />
-            <div className="bgx-sizes" dir="ltr">
-              {[24, 32, 48].map((s) => (
+            <div className="bgx-sizes">
+              {[32, 48].map((s) => (
                 <div key={s}>
                   <img width={s} height={s} alt="" src={icon} />
-                  <small>{s} px</small>
+                  <small>
+                    {s === 32 ? say("32 px minimum", "٣٢ بكسل كحدّ أدنى") : say("48 px", "٤٨ بكسل")}
+                  </small>
                 </div>
               ))}
             </div>

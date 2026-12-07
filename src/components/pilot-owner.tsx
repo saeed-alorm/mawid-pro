@@ -290,11 +290,12 @@ export default function PilotOwner() {
               }
             />
             <div className="po-proof__sizes" aria-label={ar ? "أحجام الأيقونة" : "App icon sizes"}>
-              {[24, 32, 48].map((size) => (
+              {[32, 48].map((size) => (
                 <div key={size}>
                   <img src={icon} alt="" width={size} height={size} />
                   <small>
                     {formatNumber(size, lang)} {ar ? "بكسل" : "px"}
+                    {size === 32 && (ar ? " كحدّ أدنى" : " minimum")}
                   </small>
                 </div>
               ))}

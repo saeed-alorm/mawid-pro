@@ -21,6 +21,8 @@ Run the development server and open `/brand` for the bilingual brand manual, reu
 - **Arabic wordmark.** Use the [fluid بِ وقتو master SVG](src/assets/bwaqto/arabic-flow-study.svg) at its original proportions. Preserve the dot and kasra and the wider space after بِ than between و and ق. Compare it with the original drawing at `/brand#arabic-study`.
 - **Owner-brand motion.** The fourth character folds at a horizontal hinge in a continuous q → 2 → q loop while visible. The other five letters stay fixed. Reuse the [split-flap component](src/components/brand-split-flap.tsx) and its [stylesheet](src/components/brand-split-flap.css). The guide and owner welcome provide pause/resume and respect reduced motion. Preview it at `/brand#motion`.
 
+The [standalone owner icon](src/assets/bwaqto/icon.svg) has a 32 × 32 px minimum displayed size. Use the name as a text label in smaller spaces. The living guide at `/brand#icon` shows the 32 px minimum and a 48 px example at their actual sizes.
+
 Open `/pilot?view=customer` to request a fictional Cedar & Steel appointment. Open `/pilot?view=owner` in the same browser to confirm it in the بِ وقتو workspace. The customer can then see the confirmed appointment. Both views support English and Arabic and share browser-local pilot data.
 
 ## Development
