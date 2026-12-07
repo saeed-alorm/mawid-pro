@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BrandRouteImport } from './routes/brand'
+import { Route as PilotRouteImport } from './routes/pilot'
 import { Route as CustomerTenantIdIndexRouteImport } from './routes/customer/$tenantId/index'
 import { Route as CustomerTenantIdAppointmentsRouteImport } from './routes/customer/$tenantId/appointments'
 import { Route as CustomerTenantIdBookRouteImport } from './routes/customer/$tenantId/book'
@@ -19,6 +21,16 @@ import { Route as ManageTenantIdTeamEmployeeIdRouteImport } from './routes/manag
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrandRoute = BrandRouteImport.update({
+  id: '/brand',
+  path: '/brand',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PilotRoute = PilotRouteImport.update({
+  id: '/pilot',
+  path: '/pilot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomerTenantIdIndexRoute = CustomerTenantIdIndexRouteImport.update({
@@ -51,6 +63,8 @@ const ManageTenantIdTeamEmployeeIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/brand': typeof BrandRoute
+  '/pilot': typeof PilotRoute
   '/customer/$tenantId/appointments': typeof CustomerTenantIdAppointmentsRoute
   '/customer/$tenantId/book': typeof CustomerTenantIdBookRoute
   '/manage/$tenantId/$section': typeof ManageTenantIdSectionRoute
@@ -59,6 +73,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/brand': typeof BrandRoute
+  '/pilot': typeof PilotRoute
   '/customer/$tenantId/appointments': typeof CustomerTenantIdAppointmentsRoute
   '/customer/$tenantId/book': typeof CustomerTenantIdBookRoute
   '/manage/$tenantId/$section': typeof ManageTenantIdSectionRoute
@@ -68,6 +84,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/brand': typeof BrandRoute
+  '/pilot': typeof PilotRoute
   '/customer/$tenantId/appointments': typeof CustomerTenantIdAppointmentsRoute
   '/customer/$tenantId/book': typeof CustomerTenantIdBookRoute
   '/manage/$tenantId/$section': typeof ManageTenantIdSectionRoute
@@ -78,6 +96,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/brand'
+    | '/pilot'
     | '/customer/$tenantId/appointments'
     | '/customer/$tenantId/book'
     | '/manage/$tenantId/$section'
@@ -86,6 +106,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/brand'
+    | '/pilot'
     | '/customer/$tenantId/appointments'
     | '/customer/$tenantId/book'
     | '/manage/$tenantId/$section'
@@ -94,6 +116,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/brand'
+    | '/pilot'
     | '/customer/$tenantId/appointments'
     | '/customer/$tenantId/book'
     | '/manage/$tenantId/$section'
@@ -103,6 +127,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BrandRoute: typeof BrandRoute
+  PilotRoute: typeof PilotRoute
   CustomerTenantIdAppointmentsRoute: typeof CustomerTenantIdAppointmentsRoute
   CustomerTenantIdBookRoute: typeof CustomerTenantIdBookRoute
   ManageTenantIdSectionRoute: typeof ManageTenantIdSectionRoute
@@ -117,6 +143,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brand': {
+      id: '/brand'
+      path: '/brand'
+      fullPath: '/brand'
+      preLoaderRoute: typeof BrandRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pilot': {
+      id: '/pilot'
+      path: '/pilot'
+      fullPath: '/pilot'
+      preLoaderRoute: typeof PilotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customer/$tenantId/': {
@@ -159,6 +199,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BrandRoute: BrandRoute,
+  PilotRoute: PilotRoute,
   CustomerTenantIdAppointmentsRoute: CustomerTenantIdAppointmentsRoute,
   CustomerTenantIdBookRoute: CustomerTenantIdBookRoute,
   ManageTenantIdSectionRoute: ManageTenantIdSectionRoute,

@@ -149,3 +149,8 @@
     transform: scaleX(-1);
   }
 }
+
+/* The branded previews render their own surface as soon as the route is ready. */
+body:has(.pilot-app, .brand-guide) [data-mawid-boot-loader="true"] {
+  display: none !important;
+}

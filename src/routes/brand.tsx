@@ -1,0 +1,332 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Download, Languages } from "lucide-react";
+import type { CSSProperties } from "react";
+import arabic from "@/assets/bwaqto/arabic.svg?no-inline";
+import primary from "@/assets/bwaqto/bwaqto.svg?no-inline";
+import alternate from "@/assets/bwaqto/bwa2to.svg?no-inline";
+import icon from "@/assets/bwaqto/icon.svg?no-inline";
+import palette from "@/assets/bwaqto/owner-palette.json?url&no-inline";
+import paletteValues from "@/assets/bwaqto/owner-palette.json";
+import motion from "@/assets/bwaqto/split-flap.gif?no-inline";
+import css from "@/components/brand-guide.css?url";
+import { useI18n } from "@/lib/i18n";
+
+export const Route = createFileRoute("/brand")({
+  head: () => ({
+    meta: [
+      { title: "بِ وقتو · bwaqto | Brand guide" },
+      {
+        name: "description",
+        content: "Bilingual identity, artwork and product guidelines for the bwaqto pilot.",
+      },
+    ],
+    links: [
+      { rel: "stylesheet", href: css },
+      { rel: "icon", type: "image/svg+xml", href: icon },
+    ],
+  }),
+  component: BrandGuide,
+});
+
+function AssetLink({ url, file, label }: { url: string; file: string; label: string }) {
+  return (
+    <a className="bgx-download" href={url} download={file}>
+      <Download size={15} aria-hidden="true" />
+      {label}
+    </a>
+  );
+}
+
+function BrandGuide() {
+  const { lang, dir, setLang } = useI18n();
+  const ar = lang === "ar";
+  const say = (en: string, arabicText: string) => (ar ? arabicText : en);
+  const sections = [
+    ["identity", say("Wordmarks", "الاسم")],
+    ["icon", say("App icon", "الأيقونة")],
+    ["system", say("Color & type", "اللون والخط")],
+    ["product", say("Product use", "الاستخدام")],
+    ["motion", say("Motion", "الحركة")],
+  ];
+  const marks = [
+    {
+      url: arabic,
+      file: "bwaqto-arabic.svg",
+      name: "بِ وقتو",
+      label: say("Arabic", "العربية"),
+      copy: say(
+        "Lebanese shop-sign lettering. Keep the kasra and the space after بِ.",
+        "حروف مستوحاة من لافتات المحال اللبنانية. نحافظ على الكسرة والفراغ بعد بِ.",
+      ),
+    },
+    {
+      url: primary,
+      file: "bwaqto.svg",
+      name: "bwaqto",
+      label: say("Primary Latin", "الاسم اللاتيني الأساسي"),
+      copy: say(
+        "Use the lowercase q spelling for owner sign-in, the portal and routine references.",
+        "نستخدم التهجئة بحرف q وبأحرف صغيرة في تسجيل الدخول وبوابة الإدارة والمراسلات.",
+      ),
+    },
+    {
+      url: alternate,
+      file: "bwa2to.svg",
+      name: "bwa2to",
+      label: say("Alternate Latin", "الاسم اللاتيني البديل"),
+      copy: say(
+        "Use the 2 spelling when telling the pronunciation story or responding to someone who uses it.",
+        "نستخدم التهجئة بالرقم 2 عند رواية قصة النطق أو لدى مخاطبة من يستخدمها.",
+      ),
+    },
+  ];
+  return (
+    <main
+      className="brand-guide"
+      lang={lang}
+      dir={dir}
+      style={
+        {
+          "--guide-blue": paletteValues.brand,
+          "--guide-surface": paletteValues.surface,
+          "--guide-on-blue": paletteValues.onBrand,
+        } as CSSProperties
+      }
+    >
+      <header className="bgx-top">
+        <div className="bgx-wrap bgx-top-inner">
+          <a
+            href="#brand-top"
+            className="bgx-brand"
+            aria-label={say("bwaqto brand guide", "دليل هوية بِ وقتو")}
+          >
+            <img src={icon} alt="" width="32" height="32" />
+            <img src={ar ? arabic : primary} alt="" width="83" />
+          </a>
+          <div className="bgx-tools">
+            <button type="button" lang={ar ? "en" : "ar"} onClick={() => setLang(ar ? "en" : "ar")}>
+              <Languages size={16} aria-hidden="true" />
+              {ar ? "English" : "العربية"}
+            </button>
+            <Link to="/pilot" search={{ view: "owner" }}>
+              {say("Open pilot", "فتح العرض")}
+              <ArrowRight size={16} aria-hidden="true" className="bgx-arrow" />
+            </Link>
+          </div>
+        </div>
+      </header>
+      <div id="brand-top" className="bgx-cover">
+        <div className="bgx-wrap bgx-cover-grid">
+          <div>
+            <p className="bgx-edition">{say("Pilot edition · v0.1", "نسخة التجربة · ٠٫١")}</p>
+            <h1>{say("Brand guide", "دليل الهوية")}</h1>
+            <p>
+              {say(
+                "One place for owners to manage appointments and their team. A booking app with the business’s own name for its customers.",
+                "مساحة واحدة لصاحب النشاط لإدارة المواعيد وفريق العمل، وتطبيق حجز يحمل اسم نشاطه لعملائه.",
+              )}
+            </p>
+          </div>
+          <div className="bgx-cover-marks" aria-label="بِ وقتو · bwaqto">
+            <img src={arabic} alt="بِ وقتو" />
+            <img src={primary} alt="bwaqto" />
+          </div>
+        </div>
+      </div>
+      <nav className="bgx-nav" aria-label={say("Guide sections", "أقسام الدليل")}>
+        <div className="bgx-wrap">
+          {sections.map(([id, label]) => (
+            <a key={id} href={"#" + id}>
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
+      <div className="bgx-wrap bgx-content">
+        <section id="identity">
+          <h2>{say("One name, two pronunciations", "اسم واحد بلفظين")}</h2>
+          <p className="bgx-lead">
+            {say(
+              "Saeed and Rabeeh pronounce the ق as they do in the Shouf. Many Lebanese speakers pronounce it as a glottal stop. That’s why one name has two domains",
+              "يلفظ سعيد وربيع القاف على طريقة أهل الشوف، ويلفظها كثير من اللبنانيين همزة. لذلك يحمل اسم واحد نطاقين",
+            )}{" "}
+            — <bdi dir="ltr">bwaqto.com</bdi> {say("and", "و")} <bdi dir="ltr">bwa2to.com</bdi>.
+          </p>
+          <div className="bgx-mark-grid">
+            {marks.map((m) => (
+              <article className="bgx-mark-card" key={m.file}>
+                <div className="bgx-specimen">
+                  <img src={m.url} alt={m.name} />
+                </div>
+                <h3>{m.label}</h3>
+                <p>{m.copy}</p>
+                <AssetLink url={m.url} file={m.file} label={say("Download SVG", "تنزيل SVG")} />
+              </article>
+            ))}
+          </div>
+          <p className="bgx-note">
+            {say(
+              "These are the selected wordmarks. Scale their outlines proportionally and give both scripts equal visual weight. For the pilot, leave roughly half the height of the Latin o around a bilingual lockup, or one Arabic dot around a compact Arabic mark.",
+              "هذه هي الكتابات المختارة للاسم. غيّر حجمها بالتناسب وامنح الخطّين وزناً بصرياً متساوياً. في التجربة نترك حول الشعار الثنائي فراغاً يعادل نصف ارتفاع حرف o تقريباً، وحول الشعار العربي الصغير عرض نقطة عربية.",
+            )}
+          </p>
+        </section>
+        <section id="icon" className="bgx-split">
+          <div>
+            <h2>{say("The owner app icon", "أيقونة تطبيق الإدارة")}</h2>
+            <p className="bgx-lead">
+              {say(
+                "The bowl of ب crosses a two-cap hourglass. Its one diamond points straight down the center. The full Arabic name keeps the kasra; the standalone icon omits it.",
+                "يتقاطع جسم الباء مع ساعة رملية لها قاعدتان واضحتان. تقع نقطتها المعينية على المحور العمودي. تبقى الكسرة في الاسم العربي الكامل وتُحذف في الأيقونة المنفردة.",
+              )}
+            </p>
+            <p>
+              {say(
+                "Preferred pilot vector. Review the diamond and thin glass walls on a phone at 24, 32 and 48 px before choosing the minimum size.",
+                "هذا الرسم المتجهي مرشّح للتجربة. افحص النقطة وجانبي الزجاج على الهاتف بأحجام ٢٤ و٣٢ و٤٨ بكسل قبل اعتماد الحد الأدنى.",
+              )}
+            </p>
+            <AssetLink
+              url={icon}
+              file="bwaqto-owner-icon.svg"
+              label={say("Download icon SVG", "تنزيل الأيقونة بصيغة SVG")}
+            />
+          </div>
+          <div className="bgx-icon-specimen">
+            <img
+              width="128"
+              height="128"
+              src={icon}
+              alt={say(
+                "White Arabic baa and hourglass on cobalt",
+                "باء وساعة رملية باللون الأبيض على خلفية زرقاء",
+              )}
+            />
+            <div className="bgx-sizes" dir="ltr">
+              {[24, 32, 48].map((s) => (
+                <div key={s}>
+                  <img width={s} height={s} alt="" src={icon} />
+                  <small>{s} px</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section id="system">
+          <h2>{say("Color and interface type", "اللون وخطوط الواجهة")}</h2>
+          <div className="bgx-system">
+            <div>
+              <div className="bgx-swatches">
+                <div className="bgx-swatch cobalt">
+                  <strong>{say("Cobalt", "الأزرق الكوبالتي")}</strong>
+                  <code>{paletteValues.brand}</code>
+                </div>
+                <div className="bgx-swatch white">
+                  <strong>{say("White", "الأبيض")}</strong>
+                  <code>{paletteValues.surface}</code>
+                </div>
+              </div>
+              <p>
+                {say(
+                  "In the pilot palette, cobalt marks the owner’s primary action and artwork. White is the surface and the foreground on cobalt. This exact pair has 7.34:1 contrast.",
+                  "في لوحة ألوان التجربة، نستخدم الأزرق الكوبالتي للهوية والإجراء الأساسي. والأبيض للخلفية وللعناصر فوق الأزرق. يبلغ تباين هذين اللونين 7.34:1.",
+                )}
+              </p>
+              <AssetLink
+                url={palette}
+                file="bwaqto-owner-palette.json"
+                label={say("Download palette JSON", "تنزيل قيم الألوان بصيغة JSON")}
+              />
+            </div>
+            <div className="bgx-type">
+              <div className="bgx-type-samples">
+                <span lang="en" dir="ltr">
+                  Appointments
+                </span>
+                <span lang="ar" dir="rtl">
+                  المواعيد
+                </span>
+              </div>
+              <p>
+                {say(
+                  "Use Inter for Latin UI and Tajawal for Arabic UI, with a system sans-serif fallback. These are pilot defaults. Use the outlined wordmarks only for the name.",
+                  "نعتمد في التجربة Inter للواجهة اللاتينية وTajawal للعربية، ثم خط النظام عند الحاجة. تُستخدم ملفات الشعار المرسومة للاسم فقط.",
+                )}
+              </p>
+              <p>
+                {say(
+                  "Allow long labels and diacritics to wrap without clipping. Provide visible focus and a written status alongside any color cue.",
+                  "اسمح بالتفاف العناوين الطويلة من دون قصّ الحروف وحركاتها. وضّح موضع التركيز وأضف نصاً للحالة مع أي إشارة لونية.",
+                )}
+              </p>
+            </div>
+          </div>
+        </section>
+        <section id="product">
+          <h2>{say("Whose app is it?", "لمن هذا التطبيق؟")}</h2>
+          <div className="bgx-product-grid">
+            <article>
+              <h3>{say("Owner and team", "صاحب النشاط والفريق")}</h3>
+              <p>
+                {say(
+                  "Use بِ وقتو on management sign-in and portal navigation. Show the active business name separately so staff can identify their workspace.",
+                  "تظهر بِ وقتو في تسجيل الدخول وتصفّح بوابة الإدارة. يظهر اسم النشاط على حدة ليعرف الفريق مساحة العمل المفتوحة.",
+                )}
+              </p>
+              <Link to="/pilot" search={{ view: "owner" }}>
+                {say("Open the owner workspace", "فتح واجهة الإدارة")}
+                <ArrowRight size={16} className="bgx-arrow" />
+              </Link>
+            </article>
+            <article>
+              <h3>{say("Customers of the business", "عملاء النشاط التجاري")}</h3>
+              <p>
+                {say(
+                  "Use the salon’s own name, logo and theme from booking through confirmation. A request stays pending until the owner confirms it.",
+                  "ترافق العميل هوية الصالون واسمه وألوانه من الحجز إلى التأكيد. ويبقى الطلب قيد الموافقة حتى يؤكده صاحب النشاط.",
+                )}
+              </p>
+              <Link to="/pilot" search={{ view: "customer" }}>
+                {say("Open the salon booking screen", "فتح واجهة حجز الصالون")}
+                <ArrowRight size={16} className="bgx-arrow" />
+              </Link>
+            </article>
+          </div>
+          <p className="bgx-note">
+            {say(
+              "In Arabic, mirror reading flow and directional navigation. Keep logos, the hourglass and Latin identifiers in their original orientation.",
+              "في الواجهة العربية اعكس اتجاه القراءة والتنقّل، وحافظ على اتجاه الشعارات والساعة الرملية والمعرّفات اللاتينية.",
+            )}
+          </p>
+        </section>
+        <section id="motion" className="bgx-split bgx-motion">
+          <div>
+            <h2>{say("The split flap", "حركة اللوح القلّاب")}</h2>
+            <p className="bgx-lead">
+              {say(
+                "A motion study for later. Only q and 2 fold at the horizontal hinge. Hold the other five letters still and finish on bwaqto.",
+                "دراسة حركية لمرحلة لاحقة. تتبدّل q و2 على مفصل أفقي فيما تبقى الأحرف الخمسة الأخرى ثابتة، وتنتهي الحركة على bwaqto.",
+              )}
+            </p>
+            <p>
+              {say(
+                "Keep routine work screens static. With reduced motion enabled, show the primary wordmark.",
+                "تبقى شاشات العمل المعتادة ثابتة. وعند تفعيل تقليل الحركة يظهر الشعار الأساسي.",
+              )}
+            </p>
+            <AssetLink
+              url={motion}
+              file="bwaqto-split-flap-study.gif"
+              label={say("Download motion study (GIF)", "تنزيل الدراسة الحركية (GIF)")}
+            />
+          </div>
+          <div className="bgx-motion-pair" dir="ltr">
+            <img src={primary} alt="bwaqto" />
+            <span aria-hidden="true">↔</span>
+            <img src={alternate} alt="bwa2to" />
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

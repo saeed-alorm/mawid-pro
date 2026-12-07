@@ -14,6 +14,12 @@ The public web demo is a bilingual, browser-local salon booking prototype. Ident
 restores seeded state. The private Flutter Android candidate is separate. iOS has no
 verified build.
 
+## بِ وقتو brand guide and booking pilot
+
+Run the development server and open `/brand` for the bilingual brand manual, reusable SVG artwork and owner palette. Edit the guide in `src/routes/brand.tsx` and the artwork in `src/assets/bwaqto/`.
+
+Open `/pilot?view=customer` to request a fictional Cedar & Steel appointment. Open `/pilot?view=owner` in the same browser to confirm it in the بِ وقتو workspace. The customer can then see the confirmed appointment. Both views support English and Arabic and share browser-local pilot data.
+
 ## Development
 
 Use Node **24.22.1** (`nvm install && nvm use`) and npm **11.9.0**. npm and
