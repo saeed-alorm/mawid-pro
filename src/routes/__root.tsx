@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -127,13 +128,24 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function usePilotRoute() {
+  return useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId === "/pilot" || match.routeId === "/brand"),
+  });
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isPilot = usePilotRoute();
 
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <DemoProvider>
+        <DemoProvider
+          key={isPilot ? "pilot" : "main"}
+          {...(isPilot ? { storageKey: "bwaqto.pilot.v1" } : {})}
+        >
           <Outlet />
           <Toaster richColors position="top-center" />
         </DemoProvider>

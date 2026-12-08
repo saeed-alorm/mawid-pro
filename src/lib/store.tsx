@@ -117,20 +117,26 @@ type Ctx = {
 
 const StoreContext = createContext<Ctx | null>(null);
 
-export function DemoProvider({ children }: { children: ReactNode }) {
+export function DemoProvider({
+  children,
+  storageKey = STORAGE_KEY,
+}: {
+  children: ReactNode;
+  storageKey?: string;
+}) {
   const [state, setState] = useState<DemoState>(() => initialState());
   const stateRef = useRef(state);
   stateRef.current = state;
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setState((fallback) => restoreDemoState(window.localStorage.getItem(STORAGE_KEY), fallback));
+    setState((fallback) => restoreDemoState(window.localStorage.getItem(storageKey), fallback));
     setReady(true);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     const syncFromAnotherTab = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      if (event.key !== storageKey || !event.newValue) return;
       try {
         setState((fallback) => restoreDemoState(event.newValue, fallback));
       } catch {
@@ -139,19 +145,22 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("storage", syncFromAnotherTab);
     return () => window.removeEventListener("storage", syncFromAnotherTab);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state, ready]);
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
+  }, [state, ready, storageKey]);
 
-  const commitState = useCallback((recipe: (current: DemoState) => DemoState) => {
-    const next = recipe(stateRef.current);
-    stateRef.current = next;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    setState(next);
-  }, []);
+  const commitState = useCallback(
+    (recipe: (current: DemoState) => DemoState) => {
+      const next = recipe(stateRef.current);
+      stateRef.current = next;
+      window.localStorage.setItem(storageKey, JSON.stringify(next));
+      setState(next);
+    },
+    [storageKey],
+  );
 
   const patchAppointment = useCallback(
     (id: string, patch: Partial<Appointment>) => {
@@ -284,13 +293,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         commitState((s) => ({ ...s, customerPhone: phone, customerName: name ?? s.customerName })),
       signOut: () => commitState((s) => ({ ...s, customerPhone: null, customerName: null })),
       reset: () => {
-        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(storageKey);
         const next = initialState();
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
         setState(next);
       },
     };
-  }, [state, ready, patchAppointment, commitState]);
+  }, [state, ready, patchAppointment, commitState, storageKey]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

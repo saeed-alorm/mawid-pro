@@ -34,6 +34,18 @@ export function LauncherPage() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Wordmark className="text-primary" />
           <div className="flex items-center gap-2">
+            <a
+              href={appPath("/brand")}
+              className="text-sm font-semibold underline underline-offset-4"
+            >
+              {dir === "rtl" ? "دليل بِ وقتو" : "Brand guide"}
+            </a>
+            <a
+              href={appPath("/pilot")}
+              className="text-sm font-semibold underline underline-offset-4"
+            >
+              {dir === "rtl" ? "تجربة بِ وقتو" : "bwaqto pilot"}
+            </a>
             <LangToggle compact />
             <ResetDemoButton variant="ghost" />
           </div>

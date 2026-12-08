@@ -14,6 +14,18 @@ The public web demo is a bilingual, browser-local salon booking prototype. Ident
 restores seeded state. The private Flutter Android candidate is separate. iOS has no
 verified build.
 
+## بِ وقتو brand guide and booking pilot
+
+Run the development server and open `/brand` for the living guide. Use the [editable brand and UI manual v0.2](docs/brand/bwaqto-brand-guide-v0.2.md) when designing a screen. Share the [illustrated PDF](src/assets/bwaqto/bwaqto-brand-guide-v0.2.pdf) and [looping GIF](src/assets/bwaqto/split-flap.gif) with collaborators. The [brand decision record](https://app.notion.com/p/42ff53c2a11d817ab864f10409345192) holds the rationale and approval status. The fluid Arabic lettering and split-flap behavior were approved on 7 December 2026 at `0a658470d2f15760250faa06ee67253027efe488`.
+
+| Development surface | Start here |
+| --- | --- |
+| Identity and visual reference | [Guide route](src/routes/brand.tsx) and [asset folder](src/assets/bwaqto). Use the [fluid Arabic wordmark](src/assets/bwaqto/arabic-flow-study.svg), with a wider gap after بِ than between و and ق. Use the [owner icon](src/assets/bwaqto/icon.svg) at 32 × 32 px or larger and [owner palette](src/assets/bwaqto/owner-palette.json) for platform surfaces. |
+| Owner welcome and workspace | [Owner screen](src/components/pilot-owner.tsx). Reuse the [split-flap component](src/components/brand-split-flap.tsx) and its [stylesheet](src/components/brand-split-flap.css) on welcome screens. Only the fourth character folds between q and 2. Respect pause and reduced motion. |
+| Customer booking | [Customer screen](src/components/pilot-customer.tsx). Keep the business’s name and theme through request and confirmation. The [pilot route](src/routes/pilot.tsx) connects customer and owner views. |
+
+To exercise the fictional pilot, request an appointment at `/pilot?view=customer`, confirm it at `/pilot?view=owner` in the same browser, then check the customer view. English and Arabic share browser-local pilot data. The [brand regressions](tests/brand-studies.spec.ts) and [booking regressions](tests/bwaqto-pilot.spec.ts) cover these entry points. Follow the development commands below to build and check both.
+
 ## Development
 
 Use Node **24.22.1** (`nvm install && nvm use`) and npm **11.9.0**. npm and

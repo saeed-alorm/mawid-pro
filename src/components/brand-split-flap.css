@@ -1,0 +1,204 @@
+.brand-split-flap {
+  align-self: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--guide-rule, #d6deeb);
+  border-radius: 10px;
+}
+.flap-field {
+  display: grid;
+  place-items: center;
+  min-height: clamp(145px, 17vw, 225px);
+  padding: clamp(24px, 4vw, 50px);
+  background: var(--guide-tint, #f1f4fa);
+}
+.flap-word {
+  position: relative;
+  width: min(100%, 28rem);
+  aspect-ratio: 308 / 96;
+}
+.flap-fixed {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.flap-case {
+  /* Matches the glyph viewport at (160,11) in the 308 × 96 wordmark. */
+  position: absolute;
+  left: 51.948052%;
+  top: 11.458333%;
+  width: 18.181818%;
+  height: 85.416667%;
+  perspective: 430px;
+  isolation: isolate;
+  filter: drop-shadow(0 2px 2px #172e651e);
+}
+.flap-half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background: var(--guide-blue, #244ac5);
+}
+.flap-upper,
+.flap-falling {
+  top: 0;
+  border-radius: 9% 9% 0 0 / 13% 13% 0 0;
+  transform-origin: center bottom;
+}
+.flap-lower,
+.flap-landing {
+  bottom: 0;
+  border-radius: 0 0 9% 9% / 0 0 13% 13%;
+  transform-origin: center top;
+  box-shadow: inset 0 0 0 12rem #00133b0d;
+}
+.flap-half svg {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 200%;
+  filter: brightness(0) invert(1);
+}
+.flap-upper svg,
+.flap-falling svg {
+  top: 0;
+}
+.flap-lower svg,
+.flap-landing svg {
+  bottom: 0;
+}
+.flap-falling,
+.flap-landing {
+  z-index: 1;
+  will-change: transform;
+}
+.flap-falling {
+  animation: brand-flap-fall var(--fold-duration) linear both;
+}
+.flap-landing {
+  animation: brand-flap-land var(--fold-duration) linear both;
+}
+.flap-hinge {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: clamp(1px, 0.13vw, 2px);
+  background: #162e78;
+  transform: translateY(-50%);
+}
+.flap-hinge::before,
+.flap-hinge::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  width: 6%;
+  height: 220%;
+  border-radius: 1px;
+  background: #0e2464;
+}
+.flap-hinge::before {
+  left: 0;
+}
+.flap-hinge::after {
+  right: 0;
+}
+@keyframes brand-flap-fall {
+  0% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+    animation-timing-function: cubic-bezier(0.44, 0, 0.83, 0.5);
+  }
+  50%,
+  100% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.6);
+  }
+}
+@keyframes brand-flap-land {
+  0%,
+  50% {
+    transform: rotateX(90deg);
+    filter: brightness(0.6);
+  }
+  50% {
+    animation-timing-function: cubic-bezier(0.2, 0.58, 0.34, 1);
+  }
+  100% {
+    transform: rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+.flap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.1rem;
+  border-block-start: 1px solid var(--guide-rule, #d6deeb);
+  padding: 0.6rem clamp(0.8rem, 2vw, 1.25rem);
+  background: var(--guide-surface, #fff);
+}
+.flap-toggle,
+.flap-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.flap-toggle {
+  border: 0;
+  border-radius: 5px;
+  background: var(--guide-blue, #244ac5);
+  color: var(--guide-on-blue, #fff);
+  font-weight: 620;
+  padding: 0.55rem 0.85rem;
+}
+.flap-speed {
+  color: var(--guide-ink, #172641);
+}
+.flap-speed input {
+  appearance: auto;
+  accent-color: var(--guide-blue, #244ac5);
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+.flap-speed input:focus-visible {
+  outline: 3px solid var(--guide-blue, #244ac5);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flap-falling,
+  .flap-landing {
+    display: none;
+    animation: none;
+  }
+}
+
+.brand-split-flap--compact {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.brand-split-flap--compact .flap-field {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.brand-split-flap--compact .flap-word {
+  width: 100%;
+}
+.brand-split-flap--compact .flap-hinge {
+  height: 0.5px;
+}
