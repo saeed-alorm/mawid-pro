@@ -11,6 +11,15 @@ function utcTime(value) {
     : NaN;
 }
 
+export function validRehearsalServiceIds(serviceIds) {
+  return (
+    Array.isArray(serviceIds) &&
+    serviceIds.length === 2 &&
+    serviceIds[0] !== serviceIds[1] &&
+    [...serviceIds].every((id) => typeof id === "string" && uuid.test(id))
+  );
+}
+
 export function bookingRehearsal(value, { probeMode, notificationMode, transport, subjects }) {
   if (value === undefined) return undefined;
   const invalid = () => new Error("INVALID_BOOKING_REHEARSAL");
@@ -30,22 +39,27 @@ export function bookingRehearsal(value, { probeMode, notificationMode, transport
   } catch {
     throw invalid();
   }
-  if (!fields || typeof fields !== "object" || Object.keys(fields).length !== 4) throw invalid();
-  const { workspaceId, locationId, startsAt, expiresAt } = fields;
+  if (!fields || typeof fields !== "object") throw invalid();
+  const { workspaceId, locationId, startsAt, expiresAt, serviceIds } = fields;
   const start = utcTime(startsAt);
   const end = utcTime(expiresAt);
   if (
+    Object.keys(fields).length !== (serviceIds === undefined ? 4 : 5) ||
     typeof workspaceId !== "string" ||
     typeof locationId !== "string" ||
     !uuid.test(workspaceId) ||
     !uuid.test(locationId) ||
-    !(end > start && end - start <= maximumWindowMs)
+    !(end > start && end - start <= maximumWindowMs) ||
+    (serviceIds !== undefined && !validRehearsalServiceIds(serviceIds))
   )
     throw invalid();
   return {
     base: "/v1/workspaces/" + workspaceId + "/locations/" + locationId + "/visit-core",
     start,
     end,
+    ...(serviceIds === undefined
+      ? {}
+      : { visitCatalogScope: { workspaceId, locationId, serviceIds } }),
   };
 }
 
@@ -56,13 +70,21 @@ export function allowsHostedRoute(config, method, url, now = Date.now()) {
   if (
     !rehearsal ||
     !(now >= rehearsal.start && now < rehearsal.end) ||
-    url.href.includes("?") ||
     url.href.includes("#") ||
     !url.pathname.startsWith(rehearsal.base + "/")
   )
     return false;
   const tail = url.pathname.slice(rehearsal.base.length);
-  if (tail === "/requests") return method === "POST";
+  if (tail === "/view") {
+    const after = "?after=";
+    return (
+      method === "GET" &&
+      (!url.href.includes("?") ||
+        (url.search.startsWith(after) && uuid.test(url.search.slice(after.length).toLowerCase())))
+    );
+  }
+  if (url.href.includes("?")) return false;
+  if (["/availability", "/slots", "/requests"].includes(tail)) return method === "POST";
   const target = visit.exec(tail);
   return target !== null && method === (target[1] ? "POST" : "GET");
 }

@@ -34,13 +34,13 @@ const draft = {
     { service_id: second, professional_id: b },
   ],
 };
-const request = async (user, suffix, body) => {
+const request = async (user, suffix, body, target = server) => {
   const response = await fetch(
-    server.origin + (suffix.startsWith("/exports") ? workspaceBase : base) + suffix,
+    target.origin + (suffix.startsWith("/exports") ? workspaceBase : base) + suffix,
     {
       method: body ? "POST" : "GET",
       headers: {
-        authorization: "Bearer " + data.issueSession(user).token,
+        ...(user ? { authorization: "Bearer " + data.issueSession(user).token } : {}),
         "content-type": "application/json",
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -74,6 +74,121 @@ const count = async (id) =>
     )
   ).rows[0].n;
 
+async function catalogRows() {
+  return {
+    services: (
+      await fixture.admin.query(
+        "SELECT * FROM mawid_core.services WHERE workspace_id=$1 AND location_id=$2 ORDER BY service_id",
+        [w, l],
+      )
+    ).rows,
+    eligibility: (
+      await fixture.admin.query(
+        "SELECT * FROM mawid_core.eligibility WHERE workspace_id=$1 AND location_id=$2 ORDER BY service_id,professional_id",
+        [w, l],
+      )
+    ).rows,
+  };
+}
+
+function visitHistory({ server_time, bookings }) {
+  const time = Date.parse(server_time);
+  assert.ok(Number.isFinite(time));
+  assert.equal(server_time, new Date(time).toISOString());
+  return bookings.map(({ server_time: bookingTime, ...booking }) => {
+    assert.equal(bookingTime, server_time);
+    return booking;
+  });
+}
+
+async function verifyCatalogScope(pending) {
+  const legacyServices = [id(53), id(54), id(55)];
+  await fixture.admin.query(
+    `INSERT INTO mawid_core.services(workspace_id,location_id,service_id,external_key,name,duration_minutes)
+     SELECT $1,$2,service_id,'test-legacy-' || service_id::text,'Fictional legacy service',30
+     FROM unnest($3::uuid[]) AS legacy(service_id)`,
+    [w, l, legacyServices],
+  );
+  const fixtureRowsBefore = await catalogRows();
+  assert.ok(fixtureRowsBefore.eligibility.every((row) => !legacyServices.includes(row.service_id)));
+  const view = "/visit-core/view";
+  const baseline = await request(USERS.customerA, view);
+  const baselineManager = await request(USERS.managerA, view);
+  assert.equal(baseline.status, 200, JSON.stringify(baseline));
+  assert.equal(baselineManager.status, 200, JSON.stringify(baselineManager));
+  const baselineHistory = visitHistory(baseline.body);
+  assert.ok(baselineHistory.some((booking) => booking.booking_id === pending.booking_id));
+  const baselineServices = new Set(baseline.body.services.map((service) => service.service_id));
+  assert.ok(legacyServices.every((id) => baselineServices.has(id)));
+  const denials = [
+    [USERS.customerB, 404, "NOT_FOUND"],
+    [undefined, 401, "SESSION_REQUIRED"],
+  ];
+  for (const [user, status, code] of denials) {
+    const denied = await request(user, view);
+    assert.equal(denied.status, status);
+    assert.equal(denied.body.error.code, code);
+  }
+  for (const [serviceIds, expectedIds] of [
+    [
+      [first, second],
+      [first, second],
+    ],
+    [[first, id(56)], [first]],
+  ]) {
+    const allowed = new Set(expectedIds);
+    const scopedServer = await startLocalDataServer(data, {
+      booking,
+      visitCatalogScope: { workspaceId: w, locationId: l, serviceIds },
+    });
+    try {
+      const scoped = await request(USERS.customerA, view, undefined, scopedServer);
+      assert.equal(scoped.status, 200, JSON.stringify(scoped));
+      assert.deepEqual(new Set(scoped.body.services.map((s) => s.service_id)), allowed);
+      assert.deepEqual(visitHistory(scoped.body), baselineHistory);
+      assert.equal(scoped.body.contract_version, 2);
+      assert.equal(scoped.body.next_after, baseline.body.next_after);
+      assert.deepEqual(
+        scoped.body.professionals,
+        baseline.body.professionals.map((p) => ({
+          ...p,
+          service_ids: p.service_ids.filter((id) => allowed.has(id)),
+        })),
+      );
+      const scopedManager = await request(USERS.managerA, view, undefined, scopedServer);
+      assert.equal(scopedManager.status, 200, JSON.stringify(scopedManager));
+      assert.deepEqual(scopedManager.body.services, baselineManager.body.services);
+      assert.deepEqual(scopedManager.body.professionals, baselineManager.body.professionals);
+      for (const [user, status, code] of denials) {
+        const denied = await request(user, view, undefined, scopedServer);
+        assert.equal(denied.status, status);
+        assert.equal(denied.body.error.code, code);
+      }
+    } finally {
+      await scopedServer.close();
+    }
+  }
+  for (const [workspaceId, locationId] of [
+    [IDS.workspaceB, l],
+    [w, IDS.locationB],
+  ]) {
+    const mismatchedServer = await startLocalDataServer(data, {
+      booking,
+      visitCatalogScope: { workspaceId, locationId, serviceIds: [first, second] },
+    });
+    try {
+      const mismatched = await request(USERS.customerA, view, undefined, mismatchedServer);
+      assert.equal(mismatched.status, 200, JSON.stringify(mismatched));
+      assert.deepEqual(mismatched.body.services, baseline.body.services);
+      assert.deepEqual(mismatched.body.professionals, baseline.body.professionals);
+    } finally {
+      await mismatchedServer.close();
+    }
+  }
+  const fixtureRowsAfter = await catalogRows();
+  assert.deepEqual(fixtureRowsAfter, fixtureRowsBefore);
+}
+
 try {
   await fixture.admin.query(
     "INSERT INTO mawid_core.professionals(workspace_id,location_id,professional_id,external_key,display_name) VALUES($1,$2,$3,'test-b','Fictional B')",
@@ -103,6 +218,7 @@ try {
   assert.equal(pending.body.segments.length, 2);
   assert.deepEqual(await request(USERS.customerA, "/visit-core/requests", input), pending);
   assert.equal(await count(pending.body.booking_id), 0);
+  await verifyCatalogScope(pending.body);
   const legacyDetail = "/booking-core/bookings/" + pending.body.booking_id;
   for (const [user, route] of [
     [USERS.customerA, legacyDetail],

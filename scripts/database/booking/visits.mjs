@@ -190,11 +190,16 @@ export class VisitBookings {
   }
 
   async slots(x, specs, { booking, assignments, search, request }) {
+    const first = specs[0];
     return this.slotSearch.slots(
       x,
       search,
       request,
-      +booking?.assigned_start,
+      {
+        savedStart: +booking?.assigned_start,
+        first,
+        professional: assignments?.[0] ?? first.requested_professional_id,
+      },
       async (time, periods, budget) => {
         const chain = await this.chain(x, specs, time, {
           ignore: booking?.booking_id,
@@ -286,10 +291,24 @@ export class VisitBookings {
     });
   }
 
-  async view(user, w, l, after) {
+  async view(user, w, l, after, visitCatalogScope) {
     return this.core.run(user, w, l, async (x) => {
       await this.core.expire(x);
       const base = await this.core.catalog(x);
+      if (
+        visitCatalogScope?.workspaceId === w &&
+        visitCatalogScope.locationId === l &&
+        x.customers.length > 0 &&
+        !partner(x) &&
+        !x.roles.includes("professional")
+      ) {
+        const allowedServices = new Set(visitCatalogScope.serviceIds);
+        base.services = base.services.filter((service) => allowedServices.has(service.service_id));
+        base.professionals = base.professionals.map((professional) => ({
+          ...professional,
+          service_ids: professional.service_ids.filter((id) => allowedServices.has(id)),
+        }));
+      }
       const { rows: ratings } = await x.c.query(
         `SELECT professional_id,round(avg(score),2)::float AS rating_average,count(*)::int AS rating_count
          FROM mawid_core.visit_reviews WHERE workspace_id=$1 AND location_id=$2 GROUP BY professional_id`,
